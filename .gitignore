@@ -1,0 +1,48 @@
+# Built application files
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+**/build/
+
+# Gradle
+.gradle/
+!gradle-wrapper.jar
+
+# Local config / secrets
+local.properties
+*.jks
+*.keystore
+*.p12
+keys/
+keystore.properties
+signing.properties
+quickmenu.properties
+
+# IDE
+*.iml
+.idea/
+.vscode/
+*.swp
+*~
+
+# Kotlin / tooling caches
+.kotlin/
+.externalNativeBuild
+.cxx
+captures/
+
+# Logs
+*.log
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db

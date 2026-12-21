@@ -1,0 +1,60 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// 簽章設定從 repo 外的 properties 檔讀取；找不到時 release 不簽章（不會失敗）。
+val signingPropsPath = System.getenv("QUICKMENU_SIGNING_PROPERTIES")
+    ?: System.getenv("KEYSTORE_PROPERTIES")
+    ?: "/home/box/keystores/quickmenu.properties"
+val signProps = Properties().apply {
+    val f = file(signingPropsPath)
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.github.toober77.quickmenu"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.github.toober77.quickmenu"
+        minSdk = 28
+        targetSdk = 35
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            val sf = signProps.getProperty("storeFile") ?: System.getenv("QUICKMENU_STORE_FILE")
+            if (sf != null) {
+                storeFile = file(sf)
+                storePassword = signProps.getProperty("storePassword") ?: System.getenv("QUICKMENU_STORE_PASSWORD")
+                keyAlias = signProps.getProperty("keyAlias") ?: System.getenv("QUICKMENU_KEY_ALIAS")
+                keyPassword = signProps.getProperty("keyPassword") ?: System.getenv("QUICKMENU_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            val rc = signingConfigs.getByName("release")
+            if (rc.storeFile != null) signingConfig = rc
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件，之後依 UI 設計再決定。
+}
