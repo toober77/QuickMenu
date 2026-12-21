@@ -2,41 +2,39 @@
 <resources>
     <string name="app_name">QuickMenu</string>
     <string name="service_label">QuickMenu 捷徑選單</string>
-    <string name="service_summary">按無障礙功能按鈕，跳出懸浮捷徑列表</string>
-    <string name="service_description">點擊無障礙功能按鈕時，QuickMenu 會顯示你設定好的懸浮捷徑列表（例如下拉通知列、開啟 app）。QuickMenu 不會讀取螢幕內容。</string>
+    <string name="service_summary">按無障礙功能按鈕，跳出懸浮捷徑宮格</string>
+    <string name="service_description">點擊無障礙功能按鈕時，QuickMenu 會顯示你設定好的懸浮捷徑宮格（例如下拉通知列、開啟 app）。QuickMenu 不會讀取螢幕內容。</string>
 
-    <string name="status_title">無障礙服務</string>
-    <string name="status_enabled">已開啟</string>
-    <string name="status_disabled">尚未開啟</string>
-    <string name="status_button_available">無障礙功能按鈕：已指定給 QuickMenu</string>
-    <string name="status_button_unavailable">無障礙功能按鈕：尚未指定（設定 → 無障礙 → QuickMenu → 捷徑 → 無障礙功能按鈕）</string>
-    <string name="open_accessibility_settings">開啟無障礙設定</string>
-    <string name="setup_hint">1. 在無障礙設定中開啟 QuickMenu 服務。&#10;2. 在 QuickMenu 的捷徑設定中選擇「無障礙功能按鈕」。&#10;3. 點擊無障礙功能按鈕（導覽列右下角，或懸浮按鈕）即可開啟選單。</string>
+    <string name="preview">預覽</string>
+    <string name="back">返回</string>
+    <string name="status_enabled">無障礙服務已開啟</string>
+    <string name="status_disabled">未開啟無障礙服務</string>
+    <string name="settings">設定</string>
 
-    <string name="items_title">選單中的捷徑</string>
-    <string name="items_empty">尚未加入捷徑，請從下方新增。</string>
-    <string name="add_built_in">新增系統操作</string>
-    <string name="add_app">新增 app</string>
-    <string name="add_shortcut">新增 app 捷徑</string>
-    <string name="preview_menu">預覽懸浮選單</string>
-    <string name="preview_unavailable">請先開啟 QuickMenu 無障礙服務才能預覽選單。</string>
-    <string name="move_up">上移</string>
-    <string name="move_down">下移</string>
-    <string name="remove">移除</string>
-    <string name="cancel">取消</string>
-    <string name="search_apps">搜尋 app</string>
-    <string name="no_apps">找不到 app</string>
+    <string name="low_saturation">低彩度圖示</string>
+    <string name="box_size">框體大小</string>
+
+    <string name="add_item">新增項目</string>
+    <string name="pick_system">系統動作</string>
+    <string name="pick_app">應用程式</string>
+    <string name="pick_shortcut">傳統捷徑</string>
+    <string name="search_apps">搜尋應用程式</string>
+    <string name="no_apps">找不到應用程式</string>
     <string name="shortcut_failed">無法建立這個捷徑。</string>
     <string name="launch_failed">無法開啟這個項目。</string>
 
-    <string name="type_built_in">系統操作</string>
-    <string name="type_app">App</string>
-    <string name="type_shortcut">捷徑</string>
+    <string name="edit_item">編輯</string>
+    <string name="label_hint">名稱</string>
+    <string name="show_label">顯示名稱</string>
+    <string name="save">儲存</string>
+    <string name="replace_item">更換項目</string>
+    <string name="remove">移除</string>
+    <string name="cancel">取消</string>
 
     <string name="action_notifications">下拉通知列</string>
     <string name="action_quick_settings">快速設定</string>
-    <string name="action_lock_screen">鎖定螢幕</string>
-    <string name="action_screenshot">螢幕截圖</string>
+    <string name="action_lock_screen">鎖屏</string>
+    <string name="action_screenshot">截圖</string>
     <string name="action_recents">最近使用的應用程式</string>
     <string name="action_home">主畫面</string>
     <string name="action_back">返回</string>

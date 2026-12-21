@@ -1,29 +1,36 @@
 # QuickMenu 捷徑選單
 
-點擊右下角（或懸浮）的**無障礙功能按鈕**，跳出一個懸浮的小捷徑列表，點一下就能執行操作，例如**下拉通知列**、開啟快速設定、鎖定螢幕、截圖，或直接開啟指定的 app。選單內容可在 app 內自行設定。
+點擊右下角（或懸浮）的**無障礙功能按鈕**，跳出一個深色懸浮捷徑宮格，點一下就能執行操作，例如**下拉通知列**、快速設定、鎖屏、截圖，或直接開啟指定的 app。宮格內容與位置可在 app 內自行安排。
 
 - 支援 Android 9（API 28）以上
 - 使用系統的無障礙功能按鈕，不需要「顯示在其他應用程式上層」權限
 - 不需網路權限、不讀取螢幕內容
 
-> 目前狀態：專案框架（v0.1.0），UI 為骨架樣式，待 UI 設計確認後再調整。尚未發布 release。
+## 下載
+
+- [QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+
+安裝時若出現提示，請允許「安裝不明應用程式」。
 
 ## 功能
 
-- 無障礙功能按鈕 → 顯示 / 收合懸浮捷徑選單（點選單外或按返回鍵關閉）
-- 系統操作：下拉通知列、快速設定、鎖定螢幕、螢幕截圖、最近使用的應用程式、主畫面、返回、電源選單、分割畫面
-- 開啟已安裝的 app
-- app 捷徑：透過舊式「建立捷徑」（ACTION_CREATE_SHORTCUT）加入其他 app 提供的捷徑
-- 設定頁：顯示無障礙服務狀態、前往無障礙設定、加入 / 移除 / 上下排序項目、預覽懸浮選單
+- 無障礙功能按鈕 → 顯示 / 收合懸浮捷徑宮格（點宮格外或按返回鍵關閉）
+- 固定 3×3 共 9 格，可自由決定每一格放在左 / 中 / 右、哪一排；宮格會依內容由下排往上顯示 3 / 6 / 9 格，預設下排為「下拉通知列、快速設定、鎖屏」
+- 系統動作：下拉通知列、快速設定、鎖屏、截圖、最近使用的應用程式、主畫面、返回、電源選單、分割畫面（簡約細線圖示）
+- 開啟已安裝的 app，或加入其他 app 提供的傳統捷徑
+- 每一格可自訂名稱、選擇是否顯示名稱
+- 長按格子拖曳到其他格，可移動或互換位置
+- 低彩度圖示開關（預設開啟）
+- 預覽頁可調整框體大小（65%–130%，預設 100%），右下角即時預覽
 
 ## 設定步驟（第一次使用必做）
 
-1. 開啟 QuickMenu，點「開啟無障礙設定」。
+1. 開啟 QuickMenu，點狀態列右側的「設定」。
 2. 在「已下載的應用程式」（或「已安裝的服務」）找到「QuickMenu 捷徑選單」，開啟並允許。
 3. 在 QuickMenu 的設定頁中找到捷徑設定，選擇「無障礙功能按鈕」。
    - 三鍵導覽：按鈕在導覽列（通常在右側）。
    - 手勢導覽：使用懸浮的無障礙功能按鈕，可拖曳到右下角。
-4. 點擊無障礙功能按鈕，就會跳出捷徑選單。
+4. 點擊無障礙功能按鈕，就會跳出捷徑宮格。
 
 > Android 13 以上若開關是灰色的：到「設定 → 應用程式 → QuickMenu」，點右上角 ⋮ 選「允許受限制的設定」，再回去開啟。
 
@@ -31,7 +38,7 @@
 
 | 權限 | 用途 |
 | --- | --- |
-| 無障礙服務（使用者手動開啟） | 接收無障礙功能按鈕點擊、顯示懸浮選單、執行下拉通知列等系統操作 |
+| 無障礙服務（使用者手動開啟） | 接收無障礙功能按鈕點擊、顯示懸浮宮格、執行下拉通知列等系統動作 |
 
 不需要 `SYSTEM_ALERT_WINDOW`（懸浮視窗使用無障礙服務專用的 overlay）、不需要 `QUERY_ALL_PACKAGES`（只透過 `<queries>` 查詢可啟動的 app）。
 
@@ -51,11 +58,13 @@ JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew assembleRelease
 
 ```
 app/src/main/java/com/github/toober77/quickmenu/
-├── MainActivity.kt                     設定頁（骨架 UI）
-├── data/QuickMenuItem.kt               項目模型 + BuiltInAction
-├── data/QuickMenuRepository.kt         SharedPreferences + org.json 儲存
+├── MainActivity.kt                     設定頁：3×3 編輯宮格、拖曳、低彩度開關
+├── PreviewActivity.kt                  預覽頁：框體大小滑桿 + 右下角即時預覽
+├── data/QuickMenuItem.kt               項目模型（含自訂名稱、顯示名稱）+ BuiltInAction
+├── data/QuickMenuRepository.kt         9 格配置與設定（SharedPreferences + org.json）
 ├── data/InstalledApps.kt               列出可啟動的 app
 ├── service/QuickMenuAccessibilityService.kt  無障礙功能按鈕回呼
-├── service/ActionExecutor.kt           執行系統操作 / 開啟 app / 捷徑
-└── overlay/FloatingMenuController.kt   懸浮選單（TYPE_ACCESSIBILITY_OVERLAY）
+├── service/ActionExecutor.kt           執行系統動作 / 開啟 app / 捷徑
+├── overlay/FloatingMenuController.kt   懸浮宮格（TYPE_ACCESSIBILITY_OVERLAY）
+└── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
 ```

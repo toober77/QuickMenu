@@ -1,17 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_bg">#FF3F51B5</color>
-    <color name="primary">#FF3F51B5</color>
-    <color name="on_primary">#FFFFFFFF</color>
-    <color name="surface">#FFFAFAFA</color>
-    <color name="on_surface">#FF1C1B1F</color>
-    <color name="on_surface_variant">#FF5F5F66</color>
-    <color name="ok">#FF2E7D32</color>
-    <color name="warn">#FFC62828</color>
-    <color name="divider">#1F000000</color>
-    <!-- 懸浮選單（骨架樣式，之後依 UI 設計調整） -->
-    <color name="overlay_scrim">#33000000</color>
-    <color name="menu_bg">#FFFFFFFF</color>
-    <color name="menu_text">#FF1C1B1F</color>
-    <color name="menu_ripple">#1F000000</color>
+    <color name="ic_bg">#FF1B1E23</color>
+    <color name="bg">#FF111316</color>
+    <color name="surface">#FF1B1E23</color>
+    <color name="surface_high">#FF24282E</color>
+    <color name="text_primary">#FFF2F4F8</color>
+    <color name="text_secondary">#FFB0B6C0</color>
+    <color name="outline">#40FFFFFF</color>
+    <color name="ok">#FF6FBF8A</color>
+    <color name="warn">#FFE0A85C</color>
 </resources>

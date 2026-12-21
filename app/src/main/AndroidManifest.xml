@@ -30,6 +30,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".PreviewActivity"
+            android:exported="false" />
+
         <service
             android:name=".service.QuickMenuAccessibilityService"
             android:exported="false"

@@ -2,38 +2,36 @@
 <resources>
     <string name="app_name">QuickMenu</string>
     <string name="service_label">QuickMenu shortcut menu</string>
-    <string name="service_summary">Open a floating shortcut list from the Accessibility button</string>
-    <string name="service_description">When you tap the Accessibility button, QuickMenu shows a floating list of the shortcuts you configured (for example pulling down the notification shade or opening an app). QuickMenu does not read screen content.</string>
+    <string name="service_summary">Open a floating shortcut grid from the Accessibility button</string>
+    <string name="service_description">When you tap the Accessibility button, QuickMenu shows a floating grid of the shortcuts you configured (for example pulling down the notification shade or opening an app). QuickMenu does not read screen content.</string>
 
-    <string name="status_title">Accessibility service</string>
-    <string name="status_enabled">Enabled</string>
-    <string name="status_disabled">Not enabled</string>
-    <string name="status_button_available">Accessibility button: assigned to QuickMenu</string>
-    <string name="status_button_unavailable">Accessibility button: not assigned yet (Settings → Accessibility → QuickMenu → shortcut → Accessibility button)</string>
-    <string name="open_accessibility_settings">Open Accessibility settings</string>
-    <string name="setup_hint">1. Turn on the QuickMenu service in Accessibility settings.&#10;2. In QuickMenu\'s shortcut settings, choose “Accessibility button”.&#10;3. Tap the Accessibility button (bottom-right of the navigation bar, or the floating button) to open the menu.</string>
+    <string name="preview">Preview</string>
+    <string name="back">Back</string>
+    <string name="status_enabled">Accessibility service on</string>
+    <string name="status_disabled">Accessibility service off</string>
+    <string name="settings">Settings</string>
 
-    <string name="items_title">Shortcuts in the menu</string>
-    <string name="items_empty">No shortcuts yet. Add one below.</string>
-    <string name="add_built_in">Add system action</string>
-    <string name="add_app">Add app</string>
-    <string name="add_shortcut">Add app shortcut</string>
-    <string name="preview_menu">Preview floating menu</string>
-    <string name="preview_unavailable">Turn on the QuickMenu accessibility service to preview the menu.</string>
-    <string name="move_up">Move up</string>
-    <string name="move_down">Move down</string>
-    <string name="remove">Remove</string>
-    <string name="cancel">Cancel</string>
+    <string name="low_saturation">Low-saturation icons</string>
+    <string name="box_size">Box size</string>
+
+    <string name="add_item">Add item</string>
+    <string name="pick_system">System actions</string>
+    <string name="pick_app">Apps</string>
+    <string name="pick_shortcut">App shortcuts</string>
     <string name="search_apps">Search apps</string>
     <string name="no_apps">No apps found</string>
     <string name="shortcut_failed">This shortcut could not be created.</string>
     <string name="launch_failed">Could not open this item.</string>
 
-    <string name="type_built_in">System action</string>
-    <string name="type_app">App</string>
-    <string name="type_shortcut">Shortcut</string>
+    <string name="edit_item">Edit</string>
+    <string name="label_hint">Name</string>
+    <string name="show_label">Show name</string>
+    <string name="save">Save</string>
+    <string name="replace_item">Replace</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
 
-    <string name="action_notifications">Notification shade</string>
+    <string name="action_notifications">Notifications</string>
     <string name="action_quick_settings">Quick settings</string>
     <string name="action_lock_screen">Lock screen</string>
     <string name="action_screenshot">Screenshot</string>

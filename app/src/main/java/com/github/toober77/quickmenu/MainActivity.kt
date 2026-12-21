@@ -3,27 +3,31 @@ package com.github.toober77.quickmenu
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityManager
-import android.widget.Button
+import android.widget.BaseAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
-import android.widget.BaseAdapter
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.github.toober77.quickmenu.data.BuiltInAction
@@ -31,52 +35,47 @@ import com.github.toober77.quickmenu.data.InstalledApp
 import com.github.toober77.quickmenu.data.InstalledApps
 import com.github.toober77.quickmenu.data.QuickMenuItem
 import com.github.toober77.quickmenu.data.QuickMenuRepository
-import com.github.toober77.quickmenu.service.QuickMenuAccessibilityService
+import com.github.toober77.quickmenu.ui.MenuGridRenderer
 
-/**
- * 設定頁（骨架 UI，之後依選定的 UI 設計替換畫面，資料與邏輯都在 repository）。
- * - 顯示無障礙服務狀態，並引導到系統無障礙設定
- * - 顯示、加入、移除、排序選單項目（系統操作、已安裝 app、app 捷徑）
- */
+/** 設定頁：純深色，中央為 3×3 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
 class MainActivity : Activity() {
 
     private lateinit var repository: QuickMenuRepository
+    private lateinit var renderer: MenuGridRenderer
+    private lateinit var statusDot: View
     private lateinit var statusText: TextView
-    private lateinit var buttonStatusText: TextView
-    private lateinit var itemsContainer: LinearLayout
-    private var pendingShortcutLabel: String? = null
+    private lateinit var gridHolder: FrameLayout
+    private var pendingSlot = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repository = QuickMenuRepository(this)
+        renderer = MenuGridRenderer(this)
         setContentView(buildContent())
     }
 
     override fun onResume() {
         super.onResume()
-        refresh()
+        refreshStatus()
+        renderGrid()
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK || data == null) return
-        if (requestCode == REQ_CREATE_SHORTCUT) {
-            @Suppress("DEPRECATION")
-            val shortcut = data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
-            if (shortcut == null) {
-                Toast.makeText(this, R.string.shortcut_failed, Toast.LENGTH_SHORT).show()
-                return
-            }
-            @Suppress("DEPRECATION")
-            val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME)
-                ?: pendingShortcutLabel
-                ?: shortcut.component?.let { InstalledApps.label(this, it.packageName) }
-                ?: getString(R.string.type_shortcut)
-            repository.add(QuickMenuItem.IntentShortcut(shortcut.toUri(Intent.URI_INTENT_SCHEME), name))
-            refresh()
+        if (requestCode != REQ_CREATE_SHORTCUT || resultCode != RESULT_OK || data == null) return
+        @Suppress("DEPRECATION")
+        val shortcut = data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
+        if (shortcut == null || pendingSlot < 0) {
+            Toast.makeText(this, R.string.shortcut_failed, Toast.LENGTH_SHORT).show()
+            return
         }
+        @Suppress("DEPRECATION")
+        val name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME)
+            ?: shortcut.component?.let { InstalledApps.label(this, it.packageName) }
+            ?: getString(R.string.pick_shortcut)
+        placeItem(pendingSlot, QuickMenuItem.IntentShortcut(shortcut.toUri(Intent.URI_INTENT_SCHEME), name))
     }
 
     // ---------- UI ----------
@@ -84,164 +83,192 @@ class MainActivity : Activity() {
     private fun buildContent(): View {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(24))
+            setPadding(dp(20), dp(8), dp(20), dp(24))
         }
-        content.addView(TextView(this).apply {
+
+        // 頂列：QuickMenu + 預覽
+        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        top.addView(TextView(this).apply {
             text = getString(R.string.app_name)
-            textSize = 26f
+            textSize = 24f
+            setTextColor(getColor(R.color.text_primary))
             setTypeface(typeface, Typeface.BOLD)
-        })
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(pill(getString(R.string.preview), R.drawable.pill_outline) { startActivity(Intent(this, PreviewActivity::class.java)) })
+        content.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)))
 
-        // 狀態卡片
-        val status = card()
-        status.addView(TextView(this).apply { text = getString(R.string.status_title); textSize = 14f })
-        statusText = TextView(this).apply { textSize = 20f; setTypeface(typeface, Typeface.BOLD) }
-        status.addView(statusText)
-        buttonStatusText = TextView(this).apply { textSize = 14f }
-        status.addView(buttonStatusText)
-        status.addView(TextView(this).apply {
-            text = getString(R.string.setup_hint)
-            textSize = 13f
-            setPadding(0, dp(8), 0, dp(8))
-        })
-        status.addView(Button(this).apply {
-            text = getString(R.string.open_accessibility_settings)
-            setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        })
-        content.addView(status, matchWrap(topMargin = dp(12)))
+        // 狀態列
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = getDrawable(R.drawable.surface_card_bg)
+            setPadding(dp(16), dp(8), dp(8), dp(8))
+        }
+        statusDot = View(this).apply { background = getDrawable(R.drawable.dot) }
+        strip.addView(statusDot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(10) })
+        statusText = TextView(this).apply { textSize = 14f; setTextColor(getColor(R.color.text_secondary)) }
+        strip.addView(statusText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        strip.addView(pill(getString(R.string.settings), R.drawable.pill_filled) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        content.addView(strip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
-        // 項目清單
-        content.addView(TextView(this).apply {
-            text = getString(R.string.items_title)
-            textSize = 18f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(20), 0, dp(8))
-        })
-        itemsContainer = card()
-        content.addView(itemsContainer, matchWrap())
+        // 3×3 編輯宮格
+        gridHolder = FrameLayout(this)
+        content.addView(gridHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(28) })
 
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        buttons.addView(Button(this).apply { text = getString(R.string.add_built_in); setOnClickListener { showAddBuiltInDialog() } })
-        buttons.addView(Button(this).apply { text = getString(R.string.add_app); setOnClickListener { showAddAppDialog() } })
-        buttons.addView(Button(this).apply { text = getString(R.string.add_shortcut); setOnClickListener { pickShortcutApp() } })
-        buttons.addView(Button(this).apply {
-            text = getString(R.string.preview_menu)
-            setOnClickListener {
-                val svc = QuickMenuAccessibilityService.instance
-                if (svc == null) Toast.makeText(this@MainActivity, R.string.preview_unavailable, Toast.LENGTH_SHORT).show()
-                else { moveTaskToBack(true); window.decorView.postDelayed({ svc.previewMenu() }, 400) }
-            }
-        })
-        content.addView(buttons, matchWrap(topMargin = dp(12)))
+        // 低彩度圖示
+        val lowRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = getDrawable(R.drawable.surface_card_bg)
+            setPadding(dp(16), dp(4), dp(12), dp(4))
+        }
+        lowRow.addView(TextView(this).apply {
+            text = getString(R.string.low_saturation)
+            textSize = 15f
+            setTextColor(getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val sw = Switch(this).apply {
+            isChecked = repository.lowSaturationIcons
+            setOnCheckedChangeListener { _, checked -> repository.lowSaturationIcons = checked; renderGrid() }
+        }
+        lowRow.addView(sw)
+        lowRow.setOnClickListener { sw.toggle() }
+        content.addView(lowRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(28) })
 
         return ScrollView(this).apply {
             addView(content)
+            isFillViewport = true
             setOnApplyWindowInsetsListener { v, insets ->
-                val bars = sysBarInsets(insets)
-                v.setPadding(bars[0], bars[1], bars[2], bars[3])
+                val b = sysBarInsets(insets)
+                v.setPadding(b[0], b[1], b[2], b[3])
                 insets
             }
         }
     }
 
-    private fun refresh() {
+    private fun circle() = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
+
+    private fun pill(text: String, bg: Int, onClick: () -> Unit) = TextView(this).apply {
+        this.text = text
+        textSize = 14f
+        setTextColor(getColor(R.color.text_primary))
+        gravity = Gravity.CENTER
+        background = getDrawable(bg)
+        setPadding(dp(18), dp(8), dp(18), dp(8))
+        isClickable = true
+        setOnClickListener { onClick() }
+    }
+
+    private fun refreshStatus() {
         val enabled = isServiceEnabled()
         statusText.text = getString(if (enabled) R.string.status_enabled else R.string.status_disabled)
-        statusText.setTextColor(getColor(if (enabled) R.color.ok else R.color.warn))
-        val svc = QuickMenuAccessibilityService.instance
-        if (enabled && svc != null) {
-            val available = QuickMenuAccessibilityService.buttonAvailable
-            buttonStatusText.text = getString(if (available) R.string.status_button_available else R.string.status_button_unavailable)
-            buttonStatusText.visibility = View.VISIBLE
-        } else {
-            buttonStatusText.visibility = View.GONE
-        }
-        renderItems()
+        statusDot.backgroundTintList = ColorStateList.valueOf(getColor(if (enabled) R.color.ok else R.color.warn))
     }
 
-    private fun renderItems() {
-        itemsContainer.removeAllViews()
-        val items = repository.getItems()
-        if (items.isEmpty()) {
-            itemsContainer.addView(TextView(this).apply { text = getString(R.string.items_empty); setPadding(0, dp(8), 0, dp(8)) })
-            return
+    private fun renderGrid() {
+        gridHolder.removeAllViews()
+        val slots = repository.getSlots()
+        val cells = HashMap<Int, FrameLayout>()
+        val card = renderer.buildCard(
+            slots, 0,
+            MenuGridRenderer.Options(
+                scale = 1f,
+                lowSaturation = repository.lowSaturationIcons,
+                editor = true,
+                onCellClick = { index ->
+                    val item = slots.getOrNull(index)
+                    if (item == null) showPicker(index) else showEditDialog(index, item)
+                },
+                onCellLongClick = { index, view ->
+                    if (slots.getOrNull(index) == null) false
+                    else {
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                        val shadow = View.DragShadowBuilder(view)
+                        view.startDragAndDrop(ClipData.newPlainText("slot", index.toString()), shadow, index, 0)
+                        true
+                    }
+                },
+            ),
+        ) { index, cell ->
+            cells[index] = cell
+            cell.setOnDragListener { v, e -> onDrag(v, e, index) }
         }
-        items.forEachIndexed { index, item ->
-            if (index > 0) itemsContainer.addView(View(this).apply { setBackgroundColor(getColor(R.color.divider)) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
-            itemsContainer.addView(itemRow(item, index, items.size))
-        }
+        val width = minOf(renderer.cardWidthPx(1.25f), resources.displayMetrics.widthPixels - dp(40))
+        gridHolder.addView(card, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
     }
 
-    private fun itemRow(item: QuickMenuItem, index: Int, count: Int): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(6))
-        }
-        if (item is QuickMenuItem.App) {
-            InstalledApps.icon(this, item.packageName)?.let { icon ->
-                row.addView(ImageView(this).apply { setImageDrawable(icon) },
-                    LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(12) })
+    private fun onDrag(v: View, e: DragEvent, index: Int): Boolean {
+        val from = e.localState as? Int ?: return false
+        when (e.action) {
+            DragEvent.ACTION_DRAG_STARTED -> return true
+            DragEvent.ACTION_DRAG_ENTERED -> if (from != index) v.foreground = getDrawable(R.drawable.cell_drop_highlight)
+            DragEvent.ACTION_DRAG_EXITED -> v.foreground = null
+            DragEvent.ACTION_DROP -> {
+                v.foreground = null
+                if (from != index) {
+                    repository.moveOrSwap(from, index)
+                    renderGrid()
+                }
             }
+            DragEvent.ACTION_DRAG_ENDED -> v.foreground = null
         }
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(TextView(this).apply { text = labelFor(item); textSize = 16f })
-        texts.addView(TextView(this).apply { text = typeFor(item); textSize = 12f; setTextColor(getColor(R.color.on_surface_variant)) })
-        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        row.addView(smallButton("▲", R.string.move_up, index > 0) { repository.move(item.id, -1); renderItems() })
-        row.addView(smallButton("▼", R.string.move_down, index < count - 1) { repository.move(item.id, +1); renderItems() })
-        row.addView(smallButton("✕", R.string.remove, true) { repository.remove(item.id); renderItems() })
-        return row
+        return true
     }
 
-    private fun smallButton(symbol: String, descRes: Int, enabled: Boolean, onClick: () -> Unit) =
-        Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = symbol
-            contentDescription = getString(descRes)
-            isEnabled = enabled
-            minWidth = 0
-            minimumWidth = 0
-            setPadding(dp(8), 0, dp(8), 0)
-            layoutParams = LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener { onClick() }
-        }
-
-    private fun labelFor(item: QuickMenuItem): String = when (item) {
-        is QuickMenuItem.BuiltIn -> getString(item.action.labelRes)
-        is QuickMenuItem.App -> InstalledApps.label(this, item.packageName) ?: item.label
-        is QuickMenuItem.IntentShortcut -> item.label
+    private fun placeItem(slot: Int, item: QuickMenuItem) {
+        if (slot !in 0 until QuickMenuRepository.SLOT_COUNT) return
+        repository.setSlot(slot, item)
+        renderGrid()
     }
 
-    private fun typeFor(item: QuickMenuItem): String = getString(
-        when (item) {
-            is QuickMenuItem.BuiltIn -> R.string.type_built_in
-            is QuickMenuItem.App -> R.string.type_app
-            is QuickMenuItem.IntentShortcut -> R.string.type_shortcut
-        }
-    )
+    // ---------- 選擇項目 ----------
 
-    // ---------- 新增 ----------
-
-    private fun showAddBuiltInDialog() {
-        val actions = BuiltInAction.entries.filter { it.isSupported }
-        val labels = actions.map { getString(it.labelRes) }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.add_built_in)
-            .setItems(labels) { _, which ->
-                repository.add(QuickMenuItem.BuiltIn(actions[which]))
-                renderItems()
+    private fun showPicker(slot: Int) {
+        val options = arrayOf(getString(R.string.pick_system), getString(R.string.pick_app), getString(R.string.pick_shortcut))
+        darkDialog()
+            .setTitle(R.string.add_item)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> showSystemActions(slot)
+                    1 -> showAppPicker(slot)
+                    2 -> pickShortcutApp(slot)
+                }
             }
-            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun showAddAppDialog() {
+    private fun showSystemActions(slot: Int) {
+        val actions = BuiltInAction.entries.filter { it.isSupported }
+        val lowSat = repository.lowSaturationIcons
+        val adapter = object : BaseAdapter() {
+            override fun getCount() = actions.size
+            override fun getItem(position: Int) = actions[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val a = actions[position]
+                return iconRow(convertView, renderer.iconFor(QuickMenuItem.BuiltIn(a), lowSat), getString(a.labelRes))
+            }
+        }
+        val list = ListView(this).apply { this.adapter = adapter; divider = null }
+        val dialog = darkDialog().setTitle(R.string.pick_system).setView(list).setNegativeButton(R.string.cancel, null).create()
+        list.setOnItemClickListener { _, _, pos, _ ->
+            placeItem(slot, QuickMenuItem.BuiltIn(actions[pos]))
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
+    private fun showAppPicker(slot: Int) {
         val apps = InstalledApps.list(this)
-        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), 0) }
-        val search = EditText(this).apply { hint = getString(R.string.search_apps); isSingleLine = true }
-        val listView = ListView(this)
+        val lowSat = repository.lowSaturationIcons
+        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(4), dp(12), 0) }
+        val search = EditText(this).apply {
+            hint = getString(R.string.search_apps)
+            isSingleLine = true
+            setTextColor(getColor(R.color.text_primary))
+            setHintTextColor(getColor(R.color.text_secondary))
+        }
+        val listView = ListView(this).apply { divider = null }
         container.addView(search)
         container.addView(listView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(400)))
 
@@ -251,17 +278,9 @@ class MainActivity : Activity() {
             override fun getItem(position: Int) = filtered[position]
             override fun getItemId(position: Int) = position.toLong()
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val row = (convertView as? LinearLayout) ?: LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                    addView(ImageView(context), LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(12) })
-                    addView(TextView(context).apply { textSize = 16f })
-                }
                 val app = filtered[position]
-                (row.getChildAt(0) as ImageView).setImageDrawable(app.icon)
-                (row.getChildAt(1) as TextView).text = app.label
-                return row
+                val icon = app.icon.constantState?.newDrawable()?.mutate() ?: app.icon
+                return iconRow(convertView, renderer.iconFor(QuickMenuItem.App(app.packageName, app.label), lowSat) ?: icon, app.label)
             }
         }
         listView.adapter = adapter
@@ -274,25 +293,30 @@ class MainActivity : Activity() {
                 adapter.notifyDataSetChanged()
             }
         })
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.add_app)
-            .setView(container)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
+        val dialog = darkDialog().setTitle(R.string.pick_app).setView(container).setNegativeButton(R.string.cancel, null).create()
         listView.setOnItemClickListener { _, _, position, _ ->
             val app = filtered[position]
-            repository.add(QuickMenuItem.App(app.packageName, app.label))
-            renderItems()
+            placeItem(slot, QuickMenuItem.App(app.packageName, app.label))
             dialog.dismiss()
         }
         dialog.show()
     }
 
-    /**
-     * 舊式捷徑：列出有回應 ACTION_CREATE_SHORTCUT 的 activity 讓使用者選。
-     * （Android 的「應用程式捷徑」LauncherApps.startShortcut 只有預設桌面能啟動，一般 app 無法使用。）
-     */
-    private fun pickShortcutApp() {
+    private fun iconRow(convertView: View?, icon: android.graphics.drawable.Drawable?, label: String): View {
+        val row = (convertView as? LinearLayout) ?: LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+            addView(ImageView(context), LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginEnd = dp(16) })
+            addView(TextView(context).apply { textSize = 16f; setTextColor(getColor(R.color.text_primary)) })
+        }
+        (row.getChildAt(0) as ImageView).setImageDrawable(icon)
+        (row.getChildAt(1) as TextView).text = label
+        return row
+    }
+
+    /** 舊式捷徑：列出有回應 ACTION_CREATE_SHORTCUT 的 activity。 */
+    private fun pickShortcutApp(slot: Int) {
         val pm = packageManager
         val configs = pm.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), PackageManager.MATCH_ALL)
             .sortedBy { it.loadLabel(pm).toString().lowercase() }
@@ -305,11 +329,11 @@ class MainActivity : Activity() {
             val app = InstalledApps.label(this, ri.activityInfo.packageName)
             if (app != null && app != l) "$l（$app）" else l
         }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.add_shortcut)
+        darkDialog()
+            .setTitle(R.string.pick_shortcut)
             .setItems(labels) { _, which ->
                 val ri = configs[which]
-                pendingShortcutLabel = ri.loadLabel(pm).toString()
+                pendingSlot = slot
                 val create = Intent(Intent.ACTION_CREATE_SHORTCUT)
                     .setComponent(ComponentName(ri.activityInfo.packageName, ri.activityInfo.name))
                 try {
@@ -323,27 +347,58 @@ class MainActivity : Activity() {
             .show()
     }
 
+    // ---------- 編輯 ----------
+
+    private fun showEditDialog(slot: Int, item: QuickMenuItem) {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0) }
+        val input = EditText(this).apply {
+            hint = getString(R.string.label_hint)
+            setText(item.displayLabel(this@MainActivity))
+            setSelection(text.length)
+            isSingleLine = true
+            setTextColor(getColor(R.color.text_primary))
+            setHintTextColor(getColor(R.color.text_secondary))
+        }
+        box.addView(input)
+        val switchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        switchRow.addView(TextView(this).apply {
+            text = getString(R.string.show_label)
+            textSize = 15f
+            setTextColor(getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val showSwitch = Switch(this).apply { isChecked = item.showLabel }
+        switchRow.addView(showSwitch)
+        switchRow.setOnClickListener { showSwitch.toggle() }
+        box.addView(switchRow)
+
+        darkDialog()
+            .setTitle(item.defaultLabel(this))
+            .setView(box)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val typed = input.text.toString().trim()
+                val custom = if (typed == item.defaultLabel(this)) null else typed
+                repository.setSlot(slot, item.withLabel(custom, showSwitch.isChecked))
+                renderGrid()
+            }
+            .setNeutralButton(R.string.remove) { _, _ -> repository.setSlot(slot, null); renderGrid() }
+            .setNegativeButton(R.string.replace_item) { _, _ -> showPicker(slot) }
+            .show()
+    }
+
+    private fun darkDialog() = AlertDialog.Builder(this, R.style.Theme_QuickMenu_Dialog)
+
     // ---------- 狀態 ----------
 
     private fun isServiceEnabled(): Boolean {
         val am = getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        val me = ComponentName(this, QuickMenuAccessibilityService::class.java)
+        val me = ComponentName(this, com.github.toober77.quickmenu.service.QuickMenuAccessibilityService::class.java)
         return am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { ComponentName.unflattenFromString(it.id) == me }
     }
-
-    // ---------- helpers ----------
-
-    private fun card() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = getDrawable(R.drawable.card_bg)
-        setPadding(dp(16), dp(12), dp(16), dp(12))
-    }
-
-    private fun matchWrap(topMargin: Int = 0) =
-        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { this.topMargin = topMargin }
-
 
     private fun sysBarInsets(insets: WindowInsets): IntArray =
         if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -354,9 +409,7 @@ class MainActivity : Activity() {
             intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
         }
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun dp(v: Int) = renderer.dp(v.toFloat())
 
-    companion object {
-        private const val REQ_CREATE_SHORTCUT = 1002
-    }
+    companion object { private const val REQ_CREATE_SHORTCUT = 1002 }
 }

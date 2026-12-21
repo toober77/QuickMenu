@@ -3,45 +3,71 @@ package com.github.toober77.quickmenu.data
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
+import org.json.JSONObject
 
-/** 以 SharedPreferences + org.json 儲存選單項目（順序即顯示順序）。 */
+/**
+ * 以 SharedPreferences + org.json 儲存固定 9 格的選單配置與設定。
+ * 格子索引 0..8：上排 0,1,2；中排 3,4,5；下排 6,7,8。
+ */
 class QuickMenuRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun getItems(): List<QuickMenuItem> {
-        val raw = prefs.getString(KEY_ITEMS, null) ?: return defaultItems()
-        return try {
-            val arr = JSONArray(raw)
-            (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(QuickMenuItem::fromJson) }
-        } catch (e: Exception) {
-            defaultItems()
+    /** 回傳長度 9 的格子列表（空格為 null）。若只有舊版清單格式，會自動由下往上遷移。 */
+    fun getSlots(): List<QuickMenuItem?> {
+        prefs.getString(KEY_SLOTS, null)?.let { raw ->
+            return try {
+                val arr = JSONArray(raw)
+                List(SLOT_COUNT) { i -> if (i < arr.length() && !arr.isNull(i)) arr.optJSONObject(i)?.let(QuickMenuItem::fromJson) else null }
+            } catch (e: Exception) {
+                defaultSlots()
+            }
         }
+        prefs.getString(KEY_ITEMS_LEGACY, null)?.let { raw ->
+            val migrated = try {
+                val arr = JSONArray(raw)
+                migrateLegacy((0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(QuickMenuItem::fromJson) })
+            } catch (e: Exception) {
+                defaultSlots()
+            }
+            saveSlots(migrated)
+            prefs.edit().remove(KEY_ITEMS_LEGACY).apply()
+            return migrated
+        }
+        return defaultSlots()
     }
 
-    fun saveItems(items: List<QuickMenuItem>) {
+    fun saveSlots(slots: List<QuickMenuItem?>) {
         val arr = JSONArray()
-        items.forEach { arr.put(it.toJson()) }
-        prefs.edit().putString(KEY_ITEMS, arr.toString()).apply()
+        for (i in 0 until SLOT_COUNT) {
+            val item = slots.getOrNull(i)
+            arr.put(item?.toJson() ?: JSONObject.NULL)
+        }
+        prefs.edit().putString(KEY_SLOTS, arr.toString()).apply()
     }
 
-    fun add(item: QuickMenuItem) = saveItems(getItems() + item)
-
-    fun remove(id: String) = saveItems(getItems().filterNot { it.id == id })
-
-    /** 將項目往上 (delta = -1) 或往下 (delta = +1) 移動。 */
-    fun move(id: String, delta: Int) {
-        val list = getItems().toMutableList()
-        val from = list.indexOfFirst { it.id == id }
-        val to = from + delta
-        if (from < 0 || to !in list.indices) return
-        val item = list.removeAt(from)
-        list.add(to, item)
-        saveItems(list)
+    fun setSlot(index: Int, item: QuickMenuItem?) {
+        if (index !in 0 until SLOT_COUNT) return
+        saveSlots(getSlots().toMutableList().also { it[index] = item })
     }
 
-    fun containsBuiltIn(action: BuiltInAction) = getItems().any { it is QuickMenuItem.BuiltIn && it.action == action }
-    fun containsApp(pkg: String) = getItems().any { it is QuickMenuItem.App && it.packageName == pkg }
+    /** 將 from 格移到 to 格：目標為空則移動，否則互換。 */
+    fun moveOrSwap(from: Int, to: Int) {
+        if (from == to || from !in 0 until SLOT_COUNT || to !in 0 until SLOT_COUNT) return
+        val s = getSlots().toMutableList()
+        val tmp = s[to]
+        s[to] = s[from]
+        s[from] = tmp
+        saveSlots(s)
+    }
+
+    var lowSaturationIcons: Boolean
+        get() = prefs.getBoolean(KEY_LOW_SAT, true)
+        set(value) = prefs.edit().putBoolean(KEY_LOW_SAT, value).apply()
+
+    var menuSizePercent: Int
+        get() = prefs.getInt(KEY_SIZE, DEFAULT_SIZE).coerceIn(MIN_SIZE, MAX_SIZE)
+        set(value) = prefs.edit().putInt(KEY_SIZE, value.coerceIn(MIN_SIZE, MAX_SIZE)).apply()
 
     fun registerListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(l)
@@ -51,11 +77,37 @@ class QuickMenuRepository(context: Context) {
 
     companion object {
         const val PREFS = "quickmenu"
-        const val KEY_ITEMS = "items"
+        const val KEY_SLOTS = "slots_v2"
+        const val KEY_ITEMS_LEGACY = "items"
+        const val KEY_LOW_SAT = "low_saturation_icons"
+        const val KEY_SIZE = "menu_size_percent"
+        const val SLOT_COUNT = 9
+        const val MIN_SIZE = 65
+        const val MAX_SIZE = 130
+        const val DEFAULT_SIZE = 100
 
-        fun defaultItems(): List<QuickMenuItem> = listOf(
-            QuickMenuItem.BuiltIn(BuiltInAction.NOTIFICATIONS),
-            QuickMenuItem.BuiltIn(BuiltInAction.QUICK_SETTINGS),
-        )
+        fun defaultSlots(): List<QuickMenuItem?> = List(SLOT_COUNT) { i ->
+            when (i) {
+                6 -> QuickMenuItem.BuiltIn(BuiltInAction.NOTIFICATIONS)
+                7 -> QuickMenuItem.BuiltIn(BuiltInAction.QUICK_SETTINGS)
+                8 -> QuickMenuItem.BuiltIn(BuiltInAction.LOCK_SCREEN)
+                else -> null
+            }
+        }
+
+        /** 舊版清單由下往上放入：6,7,8,3,4,5,0,1,2。 */
+        fun migrateLegacy(items: List<QuickMenuItem>): List<QuickMenuItem?> {
+            val order = intArrayOf(6, 7, 8, 3, 4, 5, 0, 1, 2)
+            val slots = arrayOfNulls<QuickMenuItem>(SLOT_COUNT)
+            items.take(SLOT_COUNT).forEachIndexed { i, item -> slots[order[i]] = item }
+            return slots.toList()
+        }
+
+        /** 依內容決定要顯示幾排：上排有東西 → 3 排；中排有東西 → 2 排；否則 1 排。回傳第一個要顯示的格子索引。 */
+        fun firstVisibleSlot(slots: List<QuickMenuItem?>): Int = when {
+            (0..2).any { slots.getOrNull(it) != null } -> 0
+            (3..5).any { slots.getOrNull(it) != null } -> 3
+            else -> 6
+        }
     }
 }

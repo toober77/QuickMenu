@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.QuickMenu" parent="@android:style/Theme.DeviceDefault.Light">
-        <item name="android:colorPrimary">@color/primary</item>
-        <item name="android:colorAccent">@color/primary</item>
-        <item name="android:windowBackground">@color/surface</item>
+    <style name="Theme.QuickMenu" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorAccent">@color/text_secondary</item>
+        <item name="android:alertDialogTheme">@style/Theme.QuickMenu.Dialog</item>
+    </style>
+
+    <style name="Theme.QuickMenu.Dialog" parent="@android:style/Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:background">@drawable/dialog_bg</item>
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="android:colorAccent">@color/text_secondary</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 </resources>
