@@ -22,8 +22,7 @@ enum class BuiltInAction(
     RECENTS("recents", AccessibilityService.GLOBAL_ACTION_RECENTS, R.string.action_recents, R.drawable.ic_action_recents),
     HOME("home", AccessibilityService.GLOBAL_ACTION_HOME, R.string.action_home, R.drawable.ic_action_home),
     BACK("back", AccessibilityService.GLOBAL_ACTION_BACK, R.string.action_back, R.drawable.ic_action_back),
-    POWER_DIALOG("power_dialog", AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, R.string.action_power_dialog, R.drawable.ic_action_power),
-    SPLIT_SCREEN("split_screen", AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN, R.string.action_split_screen, R.drawable.ic_action_split_screen);
+    POWER_DIALOG("power_dialog", AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, R.string.action_power_dialog, R.drawable.ic_action_power);
 
     val isSupported: Boolean get() = Build.VERSION.SDK_INT >= minSdk
 

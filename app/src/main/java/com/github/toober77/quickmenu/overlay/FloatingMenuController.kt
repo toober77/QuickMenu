@@ -6,6 +6,7 @@ import android.graphics.PixelFormat
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -65,10 +66,18 @@ class FloatingMenuController(
     }
 
     private fun buildRoot(): View {
-        val root = BackAwareFrameLayout(themedContext) { hide() }.apply {
+        val root = BackAwareFrameLayout(themedContext) { v ->
+            // 按返回鍵離開
+            clickHaptic(v)
+            hide()
+        }.apply {
             isFocusableInTouchMode = true
             isClickable = true
-            setOnClickListener { hide() }
+            setOnClickListener {
+                // 點選單外部離開
+                clickHaptic(it)
+                hide()
+            }
         }
         val slots = repository.getSlots()
         val renderer = MenuGridRenderer(themedContext)
@@ -81,12 +90,16 @@ class FloatingMenuController(
                 lowSaturation = repository.lowSaturationIcons,
                 onCellClick = { index ->
                     val item = slots.getOrNull(index) ?: return@Options
+                    clickHaptic(root)
                     hide()
                     onItemSelected(item)
                 },
             ),
+            firstColumn = QuickMenuRepository.firstVisibleColumn(slots),
         )
-        val lp = FrameLayout.LayoutParams(renderer.cardWidthPx(scale), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+        // 卡片本身吃掉點擊，避免點到卡片內的空白格時被當成「點外面」而關閉
+        card.setOnClickListener { }
+        val lp = FrameLayout.LayoutParams(renderer.cardWidthPx(scale, QuickMenuRepository.visibleColumnCount(slots)), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
         root.addView(card, lp)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val nav = sysBarInsets(insets)
@@ -107,15 +120,22 @@ class FloatingMenuController(
             intArrayOf(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
         }
 
-    private class BackAwareFrameLayout(context: Context, private val onBack: () -> Unit) : FrameLayout(context) {
+    private class BackAwareFrameLayout(context: Context, private val onBack: (View) -> Unit) : FrameLayout(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             if (event.keyCode == KeyEvent.KEYCODE_BACK) {
-                if (event.action == KeyEvent.ACTION_UP) onBack()
+                if (event.action == KeyEvent.ACTION_UP) onBack(this)
                 return true
             }
             return super.dispatchKeyEvent(event)
         }
     }
 
-    companion object { private const val TAG = "QuickMenu" }
+    companion object {
+        private const val TAG = "QuickMenu"
+
+        /** 短促的點擊震動（與一般按鈕點擊相同，不需要 VIBRATE 權限）。 */
+        fun clickHaptic(v: View) {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
 }

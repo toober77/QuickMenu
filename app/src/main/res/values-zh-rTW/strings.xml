@@ -39,5 +39,4 @@
     <string name="action_home">主畫面</string>
     <string name="action_back">返回</string>
     <string name="action_power_dialog">電源選單</string>
-    <string name="action_split_screen">分割畫面</string>
 </resources>

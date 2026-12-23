@@ -39,5 +39,4 @@
     <string name="action_home">Home</string>
     <string name="action_back">Back</string>
     <string name="action_power_dialog">Power menu</string>
-    <string name="action_split_screen">Split screen</string>
 </resources>

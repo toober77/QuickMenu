@@ -33,7 +33,11 @@ class MenuGridRenderer(private val context: Context) {
     fun dp(v: Float): Int = (v * context.resources.displayMetrics.density).roundToInt()
     private fun dpf(v: Float): Float = v * context.resources.displayMetrics.density
 
+    /** 3 欄時的卡片寬度。 */
     fun cardWidthPx(scale: Float) = dp(BASE_WIDTH_DP * scale)
+
+    /** 顯示 [columns] 欄（1～3）時的卡片寬度，單格寬度與 3 欄時相同。 */
+    fun cardWidthPx(scale: Float, columns: Int): Int = dp(BASE_WIDTH_DP * scale * columns.coerceIn(1, 3) / 3f)
     fun cellHeightPx(scale: Float) = dp(BASE_CELL_HEIGHT_DP * scale)
 
     class Options(
@@ -49,8 +53,9 @@ class MenuGridRenderer(private val context: Context) {
      * 建立卡片。
      * @param slots 長度 9 的格子
      * @param firstSlot 第一個要顯示的格子（0、3 或 6）
+     * @param firstColumn 第一個要顯示的欄（0、1 或 2）；左側整欄空白時可略過
      */
-    fun buildCard(slots: List<QuickMenuItem?>, firstSlot: Int, opts: Options, cellDecorator: ((Int, FrameLayout) -> Unit)? = null): FrameLayout {
+    fun buildCard(slots: List<QuickMenuItem?>, firstSlot: Int, opts: Options, firstColumn: Int = 0, cellDecorator: ((Int, FrameLayout) -> Unit)? = null): FrameLayout {
         val s = opts.scale
         val card = FrameLayout(context).apply {
             background = context.getDrawable(R.drawable.menu_card_bg)
@@ -61,14 +66,15 @@ class MenuGridRenderer(private val context: Context) {
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val divider = dp(1f).coerceAtLeast(1)
         var rowStart = firstSlot
+        val startCol = firstColumn.coerceIn(0, 2)
         while (rowStart <= 6) {
             if (rowStart != firstSlot) {
                 column.addView(View(context).apply { setBackgroundColor(0x24FFFFFF) },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, divider))
             }
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            for (col in 0..2) {
-                if (col > 0) {
+            for (col in startCol..2) {
+                if (col > startCol) {
                     row.addView(View(context).apply { setBackgroundColor(0x24FFFFFF) },
                         LinearLayout.LayoutParams(divider, LinearLayout.LayoutParams.MATCH_PARENT))
                 }

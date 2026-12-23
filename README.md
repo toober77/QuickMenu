@@ -8,7 +8,8 @@
 
 ## 下載
 
-- [QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)
+- 舊版：[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -16,7 +17,7 @@
 
 - 無障礙功能按鈕 → 顯示 / 收合懸浮捷徑宮格（點宮格外或按返回鍵關閉）
 - 固定 3×3 共 9 格，可自由決定每一格放在左 / 中 / 右、哪一排；宮格會依內容由下排往上顯示 3 / 6 / 9 格，預設下排為「下拉通知列、快速設定、鎖屏」
-- 系統動作：下拉通知列、快速設定、鎖屏、截圖、最近使用的應用程式、主畫面、返回、電源選單、分割畫面（簡約細線圖示）
+- 系統動作：下拉通知列、快速設定、鎖屏、截圖、最近使用的應用程式、主畫面、返回、電源選單（簡約細線圖示）
 - 開啟已安裝的 app，或加入其他 app 提供的傳統捷徑
 - 每一格可自訂名稱、選擇是否顯示名稱
 - 長按格子拖曳到其他格，可移動或互換位置
@@ -68,3 +69,10 @@ app/src/main/java/com/github/toober77/quickmenu/
 ├── overlay/FloatingMenuController.kt   懸浮宮格（TYPE_ACCESSIBILITY_OVERLAY）
 └── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
 ```
+
+## 更新紀錄
+
+### v0.1.1
+- 移除無法使用的「分割畫面」系統動作；舊版已放在格子裡的分割畫面會在載入時自動清空該格
+- 點選捷徑、點選單外部或按返回鍵離開懸浮選單時，加入短促的點擊震動
+- 左側整欄都沒有項目時，懸浮選單與預覽頁會往右縮減欄數（維持靠右下角）

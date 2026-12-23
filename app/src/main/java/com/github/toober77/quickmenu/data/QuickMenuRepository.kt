@@ -103,6 +103,22 @@ class QuickMenuRepository(context: Context) {
             return slots.toList()
         }
 
+        /**
+         * 依內容決定左側要從第幾欄開始顯示：左側整欄都沒有項目就略過該欄（往右縮減）。
+         * 只略過「連續的」左側空欄；中間空欄若左邊有內容仍保留。全部空白時維持 3 欄。
+         */
+        fun firstVisibleColumn(slots: List<QuickMenuItem?>): Int {
+            for (col in 0..1) {
+                if ((0..2).any { slots.getOrNull(it * 3 + col) != null }) return col
+            }
+            // 左、中欄皆空：右欄有東西 → 只顯示右欄；全部空白 → 維持 3 欄
+            val rightHas = (0..2).any { slots.getOrNull(it * 3 + 2) != null }
+            return if (rightHas) 2 else 0
+        }
+
+        /** 依左側略過的欄數計算顯示欄數（1～3）。 */
+        fun visibleColumnCount(slots: List<QuickMenuItem?>): Int = 3 - firstVisibleColumn(slots)
+
         /** 依內容決定要顯示幾排：上排有東西 → 3 排；中排有東西 → 2 排；否則 1 排。回傳第一個要顯示的格子索引。 */
         fun firstVisibleSlot(slots: List<QuickMenuItem?>): Int = when {
             (0..2).any { slots.getOrNull(it) != null } -> 0
