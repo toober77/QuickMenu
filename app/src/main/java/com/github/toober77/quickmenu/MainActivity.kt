@@ -46,6 +46,10 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var gridHolder: FrameLayout
     private var pendingSlot = -1
+    private lateinit var outsideSwitch: Switch
+    private lateinit var outsideActionRow: LinearLayout
+    private lateinit var outsideActionIcon: ImageView
+    private lateinit var outsideActionText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +62,36 @@ class MainActivity : Activity() {
         super.onResume()
         refreshStatus()
         renderGrid()
+        refreshOutsideAction()
+    }
+
+    private fun refreshOutsideAction() {
+        if (!::outsideActionRow.isInitialized) return
+        val enabled = repository.outsideActionEnabled
+        outsideActionRow.visibility = if (enabled) View.VISIBLE else View.GONE
+        val action = repository.outsideAction
+        if (action == null) {
+            outsideActionIcon.setImageDrawable(null)
+            outsideActionText.text = getString(R.string.outside_action_none)
+            outsideActionText.setTextColor(getColor(R.color.text_secondary))
+        } else {
+            outsideActionIcon.setImageDrawable(renderer.iconFor(action, repository.lowSaturationIcons))
+            outsideActionText.text = action.defaultLabel(this)
+            outsideActionText.setTextColor(getColor(R.color.text_primary))
+        }
+    }
+
+    private fun showOutsideActionDialog() {
+        if (repository.outsideAction == null) {
+            showPicker(SLOT_OUTSIDE_ACTION)
+            return
+        }
+        darkDialog()
+            .setItems(arrayOf(getString(R.string.replace_item), getString(R.string.remove))) { _, which ->
+                if (which == 0) showPicker(SLOT_OUTSIDE_ACTION)
+                else { repository.outsideAction = null; refreshOutsideAction() }
+            }
+            .show()
     }
 
     @Deprecated("Deprecated in Java")
@@ -67,7 +101,7 @@ class MainActivity : Activity() {
         if (requestCode != REQ_CREATE_SHORTCUT || resultCode != RESULT_OK || data == null) return
         @Suppress("DEPRECATION")
         val shortcut = data.getParcelableExtra<Intent>(Intent.EXTRA_SHORTCUT_INTENT)
-        if (shortcut == null || pendingSlot < 0) {
+        if (shortcut == null || pendingSlot == SLOT_NONE) {
             Toast.makeText(this, R.string.shortcut_failed, Toast.LENGTH_SHORT).show()
             return
         }
@@ -76,6 +110,7 @@ class MainActivity : Activity() {
             ?: shortcut.component?.let { InstalledApps.label(this, it.packageName) }
             ?: getString(R.string.pick_shortcut)
         placeItem(pendingSlot, QuickMenuItem.IntentShortcut(shortcut.toUri(Intent.URI_INTENT_SCHEME), name))
+        pendingSlot = SLOT_NONE
     }
 
     // ---------- UI ----------
@@ -134,6 +169,44 @@ class MainActivity : Activity() {
         lowRow.addView(sw)
         lowRow.setOnClickListener { sw.toggle() }
         content.addView(lowRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(28) })
+
+        // 點外圍時執行動作
+        val outsideRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = getDrawable(R.drawable.surface_card_bg)
+            setPadding(dp(16), dp(4), dp(12), dp(4))
+        }
+        outsideRow.addView(TextView(this).apply {
+            text = getString(R.string.outside_action)
+            textSize = 15f
+            setTextColor(getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        outsideSwitch = Switch(this).apply {
+            isChecked = repository.outsideActionEnabled
+            setOnCheckedChangeListener { _, checked ->
+                repository.outsideActionEnabled = checked
+                refreshOutsideAction()
+                if (checked && repository.outsideAction == null) showPicker(SLOT_OUTSIDE_ACTION)
+            }
+        }
+        outsideRow.addView(outsideSwitch)
+        outsideRow.setOnClickListener { outsideSwitch.toggle() }
+        content.addView(outsideRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(12) })
+
+        outsideActionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = getDrawable(R.drawable.surface_card_bg)
+            setPadding(dp(16), dp(4), dp(12), dp(4))
+            isClickable = true
+            setOnClickListener { showOutsideActionDialog() }
+        }
+        outsideActionIcon = ImageView(this)
+        outsideActionRow.addView(outsideActionIcon, LinearLayout.LayoutParams(dp(28), dp(28)).apply { marginEnd = dp(12) })
+        outsideActionText = TextView(this).apply { textSize = 15f; setTextColor(getColor(R.color.text_primary)) }
+        outsideActionRow.addView(outsideActionText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        content.addView(outsideActionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
 
         return ScrollView(this).apply {
             addView(content)
@@ -216,6 +289,11 @@ class MainActivity : Activity() {
     }
 
     private fun placeItem(slot: Int, item: QuickMenuItem) {
+        if (slot == SLOT_OUTSIDE_ACTION) {
+            repository.outsideAction = item
+            refreshOutsideAction()
+            return
+        }
         if (slot !in 0 until QuickMenuRepository.SLOT_COUNT) return
         repository.setSlot(slot, item)
         renderGrid()
@@ -411,5 +489,10 @@ class MainActivity : Activity() {
 
     private fun dp(v: Int) = renderer.dp(v.toFloat())
 
-    companion object { private const val REQ_CREATE_SHORTCUT = 1002 }
+    companion object {
+        private const val REQ_CREATE_SHORTCUT = 1002
+        private const val SLOT_NONE = -1
+        /** 選擇器的目標是「點外圍時的動作」而不是某一格。 */
+        private const val SLOT_OUTSIDE_ACTION = -2
+    }
 }

@@ -2,7 +2,9 @@ package com.github.toober77.quickmenu.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.ColorMatrix
+import android.graphics.Path
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.Drawable
 import android.util.TypedValue
@@ -169,5 +171,88 @@ class MenuGridRenderer(private val context: Context) {
 
     private fun desaturate(d: Drawable) {
         d.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.2f) })
+    }
+
+    /**
+     * 懸浮選單 / 預覽用：只畫有設定的格子，外框跟著佔用格子的形狀走（可非長方形），所有外緣轉角皆圓角。
+     * 格子維持原本 3 欄 × 3 排的位置；上方連續空排與左側連續空欄會省略，右側與下方的空格保留為透明空間，
+     * 因此靠右下角對齊時，左 / 中 / 右的擺放位置仍然有意義。透明空間不攔截觸控，點下去等同點外圍。
+     * 全部空白時退回顯示下排 3 格的空框。
+     */
+    fun buildShapeCard(slots: List<QuickMenuItem?>, opts: Options): FrameLayout {
+        val s = opts.scale
+        val occ = List(9) { slots.getOrNull(it) != null }
+        if (occ.none { it }) return buildEmptyCard(s)
+
+        val firstRow = (0..2).first { r -> (0..2).any { c -> occ[r * 3 + c] } }
+        val firstCol = (0..2).first { c -> (0..2).any { r -> occ[r * 3 + c] } }
+        val rows = 3 - firstRow
+        val cols = 3 - firstCol
+        val fullW = cardWidthPx(s)
+        val cellW = fullW / 3f
+        val cellH = cellHeightPx(s)
+        val divider = dp(1f).coerceAtLeast(1)
+        val w = (cellW * cols).roundToInt()
+        val h = cellH * rows
+
+        val dividers = ArrayList<FloatArray>()
+        for (r in firstRow..2) for (c in firstCol..2) {
+            if (!occ[r * 3 + c]) continue
+            val l = (c - firstCol) * cellW
+            val t = ((r - firstRow) * cellH).toFloat()
+            if (c < 2 && occ[r * 3 + c + 1]) dividers += floatArrayOf(l + cellW, t, l + cellW, t + cellH)
+            if (r < 2 && occ[(r + 1) * 3 + c]) dividers += floatArrayOf(l, t + cellH, l + cellW, t + cellH)
+        }
+        val bg = OccupiedShapeDrawable(
+            occupied = occ,
+            firstRow = firstRow,
+            firstCol = firstCol,
+            radius = dpf(20f),
+            fillColor = 0xE2181A1E.toInt(),
+            strokeColor = 0x26FFFFFF,
+            strokeWidth = divider.toFloat(),
+            dividerColor = 0x24FFFFFF,
+            dividerWidth = divider.toFloat(),
+            shadowRadius = dpf(8f * s),
+            dividers = dividers,
+        )
+        // 不用 elevation：非凸形狀的 elevation 陰影只會是外接矩形；改由背景沿形狀畫陰影（軟體圖層）
+        val card = ShapeClipFrameLayout(context, bg).apply {
+            background = bg
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+        }
+        for (r in firstRow..2) for (c in firstCol..2) {
+            val index = r * 3 + c
+            if (!occ[index]) continue
+            val cell = buildCell(index, slots[index], opts)
+            card.addView(cell, FrameLayout.LayoutParams(cellW.roundToInt(), cellH, Gravity.TOP or Gravity.START).apply {
+                leftMargin = ((c - firstCol) * cellW).roundToInt()
+                topMargin = (r - firstRow) * cellH
+            })
+        }
+        card.layoutParams = FrameLayout.LayoutParams(w, h)
+        return card
+    }
+
+    private fun buildEmptyCard(s: Float): FrameLayout {
+        val card = FrameLayout(context).apply {
+            background = context.getDrawable(R.drawable.menu_card_bg)
+            elevation = dpf(8f * s)
+            isClickable = true
+        }
+        card.layoutParams = FrameLayout.LayoutParams(cardWidthPx(s), cellHeightPx(s))
+        return card
+    }
+
+    /** 依外框形狀裁切子 view（水波紋不會畫到圓角外）。 */
+    private class ShapeClipFrameLayout(context: Context, private val shape: OccupiedShapeDrawable) : FrameLayout(context) {
+        private val clip = Path()
+        override fun dispatchDraw(canvas: Canvas) {
+            clip.set(shape.outlinePath())
+            val save = canvas.save()
+            if (!clip.isEmpty) canvas.clipPath(clip)
+            super.dispatchDraw(canvas)
+            canvas.restoreToCount(save)
+        }
     }
 }

@@ -13,6 +13,8 @@
 
     <string name="low_saturation">低彩度圖示</string>
     <string name="box_size">框體大小</string>
+    <string name="outside_action">點外圍時執行動作</string>
+    <string name="outside_action_none">尚未選擇</string>
 
     <string name="add_item">新增項目</string>
     <string name="pick_system">系統動作</string>

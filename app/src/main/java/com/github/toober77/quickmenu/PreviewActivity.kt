@@ -115,13 +115,12 @@ class PreviewActivity : Activity() {
         stage.removeAllViews()
         val slots = repository.getSlots()
         val scale = repository.menuSizePercent / 100f
-        val menu = renderer.buildCard(
+        val menu = renderer.buildShapeCard(
             slots,
-            QuickMenuRepository.firstVisibleSlot(slots),
             MenuGridRenderer.Options(scale = scale, lowSaturation = repository.lowSaturationIcons),
-            firstColumn = QuickMenuRepository.firstVisibleColumn(slots),
         )
-        val lp = FrameLayout.LayoutParams(renderer.cardWidthPx(scale, QuickMenuRepository.visibleColumnCount(slots)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+        val size = menu.layoutParams
+        val lp = FrameLayout.LayoutParams(size.width, size.height, Gravity.BOTTOM or Gravity.END).apply {
             rightMargin = navInsets[2] + renderer.dp(12f)
             bottomMargin = navInsets[3] + renderer.dp(56f)
         }

@@ -69,6 +69,20 @@ class QuickMenuRepository(context: Context) {
         get() = prefs.getInt(KEY_SIZE, DEFAULT_SIZE).coerceIn(MIN_SIZE, MAX_SIZE)
         set(value) = prefs.edit().putInt(KEY_SIZE, value.coerceIn(MIN_SIZE, MAX_SIZE)).apply()
 
+    /** 點外圍收起選單時是否執行自訂動作（預設關閉）。 */
+    var outsideActionEnabled: Boolean
+        get() = prefs.getBoolean(KEY_OUTSIDE_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_OUTSIDE_ENABLED, value).apply()
+
+    /** 點外圍收起選單時要執行的動作（未選擇為 null）。 */
+    var outsideAction: QuickMenuItem?
+        get() = prefs.getString(KEY_OUTSIDE_ACTION, null)?.let { raw ->
+            runCatching { QuickMenuItem.fromJson(JSONObject(raw)) }.getOrNull()
+        }
+        set(value) = prefs.edit().apply {
+            if (value == null) remove(KEY_OUTSIDE_ACTION) else putString(KEY_OUTSIDE_ACTION, value.toJson().toString())
+        }.apply()
+
     fun registerListener(l: SharedPreferences.OnSharedPreferenceChangeListener) =
         prefs.registerOnSharedPreferenceChangeListener(l)
 
@@ -81,6 +95,8 @@ class QuickMenuRepository(context: Context) {
         const val KEY_ITEMS_LEGACY = "items"
         const val KEY_LOW_SAT = "low_saturation_icons"
         const val KEY_SIZE = "menu_size_percent"
+        const val KEY_OUTSIDE_ENABLED = "outside_action_enabled"
+        const val KEY_OUTSIDE_ACTION = "outside_action"
         const val SLOT_COUNT = 9
         const val MIN_SIZE = 65
         const val MAX_SIZE = 130

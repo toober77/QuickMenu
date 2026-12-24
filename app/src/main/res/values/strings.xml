@@ -13,6 +13,8 @@
 
     <string name="low_saturation">Low-saturation icons</string>
     <string name="box_size">Box size</string>
+    <string name="outside_action">Action when tapping outside</string>
+    <string name="outside_action_none">Not set</string>
 
     <string name="add_item">Add item</string>
     <string name="pick_system">System actions</string>

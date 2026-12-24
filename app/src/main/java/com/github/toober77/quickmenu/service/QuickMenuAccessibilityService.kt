@@ -39,14 +39,25 @@ class QuickMenuAccessibilityService : AccessibilityService() {
         super.onCreate()
         repository = QuickMenuRepository(this)
         executor = ActionExecutor(this)
-        menu = FloatingMenuController(this, repository) { item ->
+        menu = FloatingMenuController(this, repository, { item ->
             // 等 overlay 移除後再執行動作，避免通知列 / 新畫面被 overlay 影響
             mainHandler.postDelayed({
                 if (!executor.execute(item)) {
                     Toast.makeText(this, R.string.launch_failed, Toast.LENGTH_SHORT).show()
                 }
             }, 80)
-        }
+        }, {
+            // 點外圍收起且沒點任何項目：若有開啟，執行自訂動作
+            if (repository.outsideActionEnabled) {
+                repository.outsideAction?.let { item ->
+                    mainHandler.postDelayed({
+                        if (!executor.execute(item)) {
+                            Toast.makeText(this, R.string.launch_failed, Toast.LENGTH_SHORT).show()
+                        }
+                    }, 80)
+                }
+            }
+        })
     }
 
     override fun onServiceConnected() {

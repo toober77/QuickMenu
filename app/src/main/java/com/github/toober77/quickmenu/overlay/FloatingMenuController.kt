@@ -20,12 +20,13 @@ import com.github.toober77.quickmenu.ui.MenuGridRenderer
 /**
  * 以 TYPE_ACCESSIBILITY_OVERLAY 顯示的懸浮捷徑宮格（不需要 SYSTEM_ALERT_WINDOW）。
  * 錨定在畫面右下角（無障礙功能按鈕附近）；依內容由下排往上展開為 3 / 6 / 9 格。
- * 點卡片外部或按返回鍵關閉；點項目後關閉並執行。
+ * 只畫有設定的格子，外框依形狀並全部圓角；點卡片外部或按返回鍵關閉；點項目後關閉並執行。點外圍關閉時可另外觸發自訂動作。
  */
 class FloatingMenuController(
     private val service: AccessibilityService,
     private val repository: QuickMenuRepository,
     private val onItemSelected: (QuickMenuItem) -> Unit,
+    private val onOutsideTap: () -> Unit = {},
 ) {
     private val windowManager = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val themedContext: Context = ContextThemeWrapper(service, R.style.Theme_QuickMenu)
@@ -59,7 +60,12 @@ class FloatingMenuController(
         }
     }
 
+    /** 再按一次無障礙功能按鈕關閉：只收起，不觸發點外圍動作。 */
     fun hide() {
+        dismiss()
+    }
+
+    private fun dismiss() {
         val v = rootView ?: return
         rootView = null
         runCatching { windowManager.removeViewImmediate(v) }
@@ -67,39 +73,37 @@ class FloatingMenuController(
 
     private fun buildRoot(): View {
         val root = BackAwareFrameLayout(themedContext) { v ->
-            // 按返回鍵離開
+            // 按返回鍵離開：只收起，不觸發點外圍動作
             clickHaptic(v)
-            hide()
+            dismiss()
         }.apply {
             isFocusableInTouchMode = true
             isClickable = true
             setOnClickListener {
-                // 點選單外部離開
+                // 點選單外部離開（含形狀外框內的透明空格處）
                 clickHaptic(it)
-                hide()
+                dismiss()
+                onOutsideTap()
             }
         }
         val slots = repository.getSlots()
         val renderer = MenuGridRenderer(themedContext)
         val scale = repository.menuSizePercent / 100f
-        val card = renderer.buildCard(
+        val card = renderer.buildShapeCard(
             slots,
-            QuickMenuRepository.firstVisibleSlot(slots),
             MenuGridRenderer.Options(
                 scale = scale,
                 lowSaturation = repository.lowSaturationIcons,
                 onCellClick = { index ->
                     val item = slots.getOrNull(index) ?: return@Options
                     clickHaptic(root)
-                    hide()
+                    dismiss()
                     onItemSelected(item)
                 },
             ),
-            firstColumn = QuickMenuRepository.firstVisibleColumn(slots),
         )
-        // 卡片本身吃掉點擊，避免點到卡片內的空白格時被當成「點外面」而關閉
-        card.setOnClickListener { }
-        val lp = FrameLayout.LayoutParams(renderer.cardWidthPx(scale, QuickMenuRepository.visibleColumnCount(slots)), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)
+        val size = card.layoutParams
+        val lp = FrameLayout.LayoutParams(size.width, size.height, Gravity.BOTTOM or Gravity.END)
         root.addView(card, lp)
         root.setOnApplyWindowInsetsListener { _, insets ->
             val nav = sysBarInsets(insets)
