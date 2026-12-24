@@ -8,8 +8,8 @@
 
 ## 下載
 
-- [QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)
-- 舊版：[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)
+- 舊版：[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -76,3 +76,7 @@ app/src/main/java/com/github/toober77/quickmenu/
 - 移除無法使用的「分割畫面」系統動作；舊版已放在格子裡的分割畫面會在載入時自動清空該格
 - 點選捷徑、點選單外部或按返回鍵離開懸浮選單時，加入短促的點擊震動
 - 左側整欄都沒有項目時，懸浮選單與預覽頁會往右縮減欄數（維持靠右下角）
+
+### v0.1.2
+- 新增「點外圍時執行動作」設定（預設關閉）：點選單外圍收起懸浮選單時，可另外執行一個自訂的系統動作、app 或捷徑
+- 懸浮選單與預覽頁只顯示有設定的格子，外框依形狀繪製，外凸與內凹的轉角都改為圓角
