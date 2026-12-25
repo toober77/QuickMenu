@@ -22,8 +22,8 @@ android {
         applicationId = "com.github.toober77.quickmenu"
         minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
     }
 
     signingConfigs {
@@ -60,7 +60,9 @@ android {
 }
 
 dependencies {
-    // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件，之後依 UI 設計再決定。
+    // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件。
+    // androidx.core 只為了 FileProvider（設定頁下載更新 APK 後喚起系統安裝）。
+    implementation("androidx.core:core:1.15.0")
 
     // 單元測試（僅測試用，不會打包進 APK）
     testImplementation("junit:junit:4.13.2")

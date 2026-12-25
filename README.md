@@ -4,12 +4,12 @@
 
 - 支援 Android 9（API 28）以上
 - 使用系統的無障礙功能按鈕，不需要「顯示在其他應用程式上層」權限
-- 不需網路權限、不讀取螢幕內容
+- 不讀取螢幕內容；網路只用於設定頁的「檢查更新」
 
 ## 下載
 
-- [QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)
-- 舊版：[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.4.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.4/QuickMenu-v0.1.4.apk)
+- 舊版：[QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)、[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -23,6 +23,7 @@
 - 長按格子拖曳到其他格，可移動或互換位置
 - 低彩度圖示開關（預設開啟）
 - 預覽頁可調整框體大小（65%–130%，預設 100%），右下角即時預覽
+- 設定頁底部的「檢查更新」：開啟設定頁時每天最多靜默檢查一次 GitHub Releases，有新版只在該列安靜提示；點擊可查看更新說明並下載安裝新版 APK。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單時也不會檢查更新
 
 ## 設定步驟（第一次使用必做）
 
@@ -40,6 +41,8 @@
 | 權限 | 用途 |
 | --- | --- |
 | 無障礙服務（使用者手動開啟） | 接收無障礙功能按鈕點擊、顯示懸浮宮格、執行下拉通知列等系統動作 |
+| `INTERNET` | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
+| `REQUEST_INSTALL_PACKAGES` | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
 
 不需要 `SYSTEM_ALERT_WINDOW`（懸浮視窗使用無障礙服務專用的 overlay）、不需要 `QUERY_ALL_PACKAGES`（只透過 `<queries>` 查詢可啟動的 app）。
 
@@ -59,7 +62,7 @@ JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew assembleRelease
 
 ```
 app/src/main/java/com/github/toober77/quickmenu/
-├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇
+├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇、檢查更新
 ├── PreviewActivity.kt                  預覽頁：框體大小滑桿 + 右下角即時預覽
 ├── data/QuickMenuItem.kt               項目模型（含自訂名稱、顯示名稱）+ BuiltInAction
 ├── data/QuickMenuRepository.kt         16 格配置與設定（SharedPreferences + org.json），舊版 3×3 自動遷移
@@ -67,7 +70,8 @@ app/src/main/java/com/github/toober77/quickmenu/
 ├── service/QuickMenuAccessibilityService.kt  無障礙功能按鈕回呼
 ├── service/ActionExecutor.kt           執行系統動作 / 開啟 app / 捷徑
 ├── overlay/FloatingMenuController.kt   懸浮宮格（TYPE_ACCESSIBILITY_OVERLAY）
-└── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
+├── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
+└── update/                             設定頁檢查更新：版本比對與解析、狀態、下載與安裝
 ```
 
 ## 更新紀錄
@@ -86,3 +90,10 @@ app/src/main/java/com/github/toober77/quickmenu/
 - 新增系統動作「取消」：只收起懸浮選單，不會觸發點外圍動作
 - 新增系統動作「媒體靜音」：切換媒體音量的靜音狀態，並顯示系統音量條
 - 每一格可選擇是否顯示圖示，並可換成 24 個通用細線圖示之一
+
+### v0.1.4
+- 設定頁底部新增「檢查更新」：顯示目前版本與狀態（點擊檢查／檢查中…／已是最新版本／有新版本）
+- 開啟設定頁時每天最多靜默檢查一次 GitHub Releases；有新版只在該列安靜提示，不自動跳視窗，失敗或離線時安靜略過
+- 點「檢查更新」可手動檢查；有新版時顯示目前版本、新版本與更新說明，點「下載並安裝」才下載 APK（顯示進度、可取消），再喚起系統安裝畫面；尚未允許「安裝不明應用程式」時會先引導開啟，返回後接續
+- 按無障礙按鈕叫出捷徑選單時不會檢查更新或連網
+- 新增權限 `INTERNET` 與 `REQUEST_INSTALL_PACKAGES`，僅用於設定頁的檢查更新與下載安裝

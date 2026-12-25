@@ -37,6 +37,7 @@ import com.github.toober77.quickmenu.data.InstalledApps
 import com.github.toober77.quickmenu.data.QuickMenuItem
 import com.github.toober77.quickmenu.data.QuickMenuRepository
 import com.github.toober77.quickmenu.ui.MenuGridRenderer
+import com.github.toober77.quickmenu.update.UpdateUi
 
 /** 設定頁：純深色，中央為 4×4 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
 class MainActivity : Activity() {
@@ -51,11 +52,13 @@ class MainActivity : Activity() {
     private lateinit var outsideActionRow: LinearLayout
     private lateinit var outsideActionIcon: ImageView
     private lateinit var outsideActionText: TextView
+    private lateinit var updateUi: UpdateUi
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repository = QuickMenuRepository(this)
         renderer = MenuGridRenderer(this)
+        updateUi = UpdateUi(this)
         setContentView(buildContent())
     }
 
@@ -64,6 +67,14 @@ class MainActivity : Activity() {
         refreshStatus()
         renderGrid()
         refreshOutsideAction()
+        // 檢查更新只在設定頁進行；從「允許安裝不明應用程式」設定返回時接續下載／安裝
+        updateUi.onResume()
+        updateUi.autoCheckIfDue()
+    }
+
+    override fun onDestroy() {
+        updateUi.onDestroy()
+        super.onDestroy()
     }
 
     private fun refreshOutsideAction() {
@@ -208,6 +219,9 @@ class MainActivity : Activity() {
         outsideActionText = TextView(this).apply { textSize = 15f; setTextColor(getColor(R.color.text_primary)) }
         outsideActionRow.addView(outsideActionText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(outsideActionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
+
+        // 檢查更新（只在設定頁；按無障礙按鈕叫出選單時不會檢查）
+        content.addView(updateUi.buildRow(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
 
         return ScrollView(this).apply {
             addView(content)

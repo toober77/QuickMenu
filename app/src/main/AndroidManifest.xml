@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- 只用於設定頁的檢查更新與下載更新 APK；按無障礙按鈕叫出選單時不會連網 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 只用於設定頁下載更新後喚起系統安裝畫面 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- androidx.core 合併進來的內部簽章權限（只保護自家的動態 receiver），QuickMenu 用不到，移除以免出現多餘權限 -->
+    <permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        tools:node="remove" />
 
     <!-- Android 11+ 套件可見性：只查詢可從桌面啟動的 app，以及提供「建立捷徑」的 activity，不需 QUERY_ALL_PACKAGES -->
     <queries>
@@ -46,5 +60,14 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
         </service>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>
