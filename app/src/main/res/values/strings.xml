@@ -70,22 +70,4 @@
     <string name="icon_pin">Location</string>
     <string name="icon_wallet">Wallet</string>
     <string name="icon_cart">Cart</string>
-    <string name="update_check">Check for updates</string>
-    <string name="update_current_version">Current version %1$s</string>
-    <string name="update_tap_to_check">Tap to check</string>
-    <string name="update_checking">Checking…</string>
-    <string name="update_up_to_date">Up to date</string>
-    <string name="update_available">New version %1$s</string>
-    <string name="update_failed">Couldn\'t check for updates</string>
-    <string name="update_versions">%1$s → %2$s</string>
-    <string name="update_no_notes">No release notes.</string>
-    <string name="update_download_install">Download and install</string>
-    <string name="update_downloading">Downloading %1$s</string>
-    <string name="update_progress">%1$s / %2$s MB (%3$d%%)</string>
-    <string name="update_progress_unknown">%1$s MB</string>
-    <string name="update_download_failed">Download failed</string>
-    <string name="update_install_failed">Couldn\'t open the installer</string>
-    <string name="update_perm_title">Allow installing apps</string>
-    <string name="update_perm_msg">To install the update, allow QuickMenu to install unknown apps. When you come back, the update will continue.</string>
-    <string name="update_perm_open">Open settings</string>
 </resources>

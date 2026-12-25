@@ -38,6 +38,18 @@ android {
         }
     }
 
+    // 發行管道分流：github（GitHub Releases 側載，含設定頁檢查更新）與 play（Google Play，不含自我更新）。
+    // 兩者套件名相同，不加 applicationIdSuffix。
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+        }
+        create("play") {
+            dimension = "distribution"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -61,8 +73,8 @@ android {
 
 dependencies {
     // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件。
-    // androidx.core 只為了 FileProvider（設定頁下載更新 APK 後喚起系統安裝）。
-    implementation("androidx.core:core:1.15.0")
+    // androidx.core 只為了 FileProvider（github 變體：設定頁下載更新 APK 後喚起系統安裝），play 變體不需要。
+    "githubImplementation"("androidx.core:core:1.15.0")
 
     // 單元測試（僅測試用，不會打包進 APK）
     testImplementation("junit:junit:4.13.2")

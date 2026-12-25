@@ -4,7 +4,7 @@
 
 - 支援 Android 9（API 28）以上
 - 使用系統的無障礙功能按鈕，不需要「顯示在其他應用程式上層」權限
-- 不讀取螢幕內容；網路只用於設定頁的「檢查更新」
+- 不讀取螢幕內容；GitHub 版的網路只用於設定頁的「檢查更新」，Google Play 版完全不連網
 
 ## 下載
 
@@ -23,7 +23,7 @@
 - 長按格子拖曳到其他格，可移動或互換位置
 - 低彩度圖示開關（預設開啟）
 - 預覽頁可調整框體大小（65%–130%，預設 100%），右下角即時預覽
-- 設定頁底部的「檢查更新」：開啟設定頁時每天最多靜默檢查一次 GitHub Releases，有新版只在該列安靜提示；點擊可查看更新說明並下載安裝新版 APK。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單時也不會檢查更新
+- 設定頁底部的「檢查更新」（僅 GitHub 版）：開啟設定頁時每天最多靜默檢查一次 GitHub Releases，有新版只在該列安靜提示；點擊可查看更新說明並下載安裝新版 APK。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單時也不會檢查更新
 
 ## 設定步驟（第一次使用必做）
 
@@ -41,8 +41,8 @@
 | 權限 | 用途 |
 | --- | --- |
 | 無障礙服務（使用者手動開啟） | 接收無障礙功能按鈕點擊、顯示懸浮宮格、執行下拉通知列等系統動作 |
-| `INTERNET` | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
-| `REQUEST_INSTALL_PACKAGES` | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
+| `INTERNET`（僅 `github` 版） | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
+| `REQUEST_INSTALL_PACKAGES`（僅 `github` 版） | 僅用於設定頁內的檢查更新與下載安裝 APK，日常透過無障礙按鈕觸發選單時不會檢查更新或連網 |
 
 不需要 `SYSTEM_ALERT_WINDOW`（懸浮視窗使用無障礙服務專用的 overlay）、不需要 `QUERY_ALL_PACKAGES`（只透過 `<queries>` 查詢可啟動的 app）。
 
@@ -50,10 +50,28 @@
 
 - Android 的「應用程式捷徑」（長按 app 圖示出現的捷徑）只有預設桌面能列出與啟動，一般 app 無法使用，因此以舊式「建立捷徑」與直接開啟 app 代替；並非所有 app 都提供舊式捷徑。
 
+## 發行變體（productFlavors）
+
+專案以 Gradle `productFlavors`（dimension `distribution`）分成兩個發行變體，套件名都是 `com.github.toober77.quickmenu`：
+
+| 變體 | 用途 | 檢查更新 | 權限 |
+| --- | --- | --- | --- |
+| `github` | GitHub Releases 側載 APK | 有：設定頁底部「檢查更新」、下載 APK、透過 FileProvider 喚起系統安裝 | `INTERNET`、`REQUEST_INSTALL_PACKAGES` |
+| `play` | Google Play 上架用 AAB | 無：不含自我更新程式、更新 UI、FileProvider | 無（不需要任何權限） |
+
+更新相關程式、manifest 與資源放在 `app/src/github/`；`app/src/play/` 只有同名的空實作 `UpdateSectionController`，設定頁不會出現檢查更新列。
+
 ## 自行編譯
 
 ```
-JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew assembleRelease
+# GitHub Release APK（app/build/outputs/apk/github/release/）
+JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew assembleGithubRelease
+
+# Google Play AAB（app/build/outputs/bundle/playRelease/）
+JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew bundlePlayRelease
+
+# 單元測試（github 與 play 的 debug / release 全部）
+JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew test
 ```
 
 簽章設定從 repo 外的 properties 檔讀取（預設 `/home/box/keystores/quickmenu.properties`，可用環境變數 `QUICKMENU_SIGNING_PROPERTIES` 或 `KEYSTORE_PROPERTIES` 指定，或用 `QUICKMENU_STORE_FILE` / `QUICKMENU_STORE_PASSWORD` / `QUICKMENU_KEY_ALIAS` / `QUICKMENU_KEY_PASSWORD`）。找不到設定檔時 release 會輸出未簽章的 APK。簽章金鑰不會放進 repo。
@@ -70,8 +88,16 @@ app/src/main/java/com/github/toober77/quickmenu/
 ├── service/QuickMenuAccessibilityService.kt  無障礙功能按鈕回呼
 ├── service/ActionExecutor.kt           執行系統動作 / 開啟 app / 捷徑
 ├── overlay/FloatingMenuController.kt   懸浮宮格（TYPE_ACCESSIBILITY_OVERLAY）
-├── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
-└── update/                             設定頁檢查更新：版本比對與解析、狀態、下載與安裝
+└── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
+
+app/src/github/                         github 變體：GitHub Releases 檢查更新
+├── AndroidManifest.xml                 INTERNET、REQUEST_INSTALL_PACKAGES、更新用 FileProvider
+├── java/.../update/                    版本比對與解析、狀態、下載與安裝、更新 UI、UpdateSectionController
+└── res/                                file_paths.xml 與更新專用字串
+
+app/src/play/                           play 變體：UpdateSectionController 空實作（不加任何更新 UI）
+app/src/testGithub/                     github 變體的更新檢查測試
+app/src/testPlay/                       play 變體：確認空實作不建立更新 UI、manifest 無更新權限
 ```
 
 ## 更新紀錄
