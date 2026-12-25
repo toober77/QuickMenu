@@ -8,8 +8,8 @@
 
 ## 下載
 
-- [QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)
-- 舊版：[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)
+- 舊版：[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -81,7 +81,7 @@ app/src/main/java/com/github/toober77/quickmenu/
 - 新增「點外圍時執行動作」設定（預設關閉）：點選單外圍收起懸浮選單時，可另外執行一個自訂的系統動作、app 或捷徑
 - 懸浮選單與預覽頁只顯示有設定的格子，外框依形狀繪製，外凸與內凹的轉角都改為圓角
 
-### 尚未發布（main）
+### v0.1.3
 - 網格從 3×3 擴充為 4×4（16 格）；舊版 3×3 配置自動移到右下角，單格大小維持不變
 - 新增系統動作「取消」：只收起懸浮選單，不會觸發點外圍動作
 - 新增系統動作「媒體靜音」：切換媒體音量的靜音狀態，並顯示系統音量條
