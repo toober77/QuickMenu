@@ -6,19 +6,30 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 以 SharedPreferences + org.json 儲存固定 9 格的選單配置與設定。
- * 格子索引 0..8：上排 0,1,2；中排 3,4,5；下排 6,7,8。
+ * 以 SharedPreferences + org.json 儲存固定 16 格（4 排 × 4 欄）的選單配置與設定。
+ * 格子索引 0..15：第 1 排 0..3；第 2 排 4..7；第 3 排 8..11；第 4 排（最底排）12..15。
+ *
+ * 舊版（v0.1.x）的 slots_v2 是固定 9 格（3×3）的 JSON 陣列，讀到時會自動把舊的 (row, col)
+ * 移到 4×4 的右下角 (row + 1, col + 1)，並寫回新格式。
  */
 class QuickMenuRepository(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** 回傳長度 9 的格子列表（空格為 null）。若只有舊版清單格式，會自動由下往上遷移。 */
+    /** 回傳長度 16 的格子列表（空格為 null）。舊版 9 格或更舊的清單格式會自動遷移。 */
     fun getSlots(): List<QuickMenuItem?> {
         prefs.getString(KEY_SLOTS, null)?.let { raw ->
             return try {
                 val arr = JSONArray(raw)
-                List(SLOT_COUNT) { i -> if (i < arr.length() && !arr.isNull(i)) arr.optJSONObject(i)?.let(QuickMenuItem::fromJson) else null }
+                val stored = List(arr.length()) { i -> if (!arr.isNull(i)) arr.optJSONObject(i)?.let(QuickMenuItem::fromJson) else null }
+                if (arr.length() <= LEGACY_SLOT_COUNT) {
+                    // 舊版 3×3：移到 4×4 右下角後寫回
+                    val migrated = migrate3x3To4x4(stored)
+                    saveSlots(migrated)
+                    migrated
+                } else {
+                    List(SLOT_COUNT) { i -> stored.getOrNull(i) }
+                }
             } catch (e: Exception) {
                 defaultSlots()
             }
@@ -97,26 +108,46 @@ class QuickMenuRepository(context: Context) {
         const val KEY_SIZE = "menu_size_percent"
         const val KEY_OUTSIDE_ENABLED = "outside_action_enabled"
         const val KEY_OUTSIDE_ACTION = "outside_action"
-        const val SLOT_COUNT = 9
+        /** 排數與欄數。 */
+        const val GRID = 4
+        const val SLOT_COUNT = GRID * GRID
+        /** 舊版 3×3 的格數。 */
+        const val LEGACY_GRID = 3
+        const val LEGACY_SLOT_COUNT = LEGACY_GRID * LEGACY_GRID
         const val MIN_SIZE = 65
         const val MAX_SIZE = 130
         const val DEFAULT_SIZE = 100
 
+        /** 首次安裝：最底排右側三格為「下拉通知列、快速設定、鎖屏」（索引 13、14、15）。 */
         fun defaultSlots(): List<QuickMenuItem?> = List(SLOT_COUNT) { i ->
             when (i) {
-                6 -> QuickMenuItem.BuiltIn(BuiltInAction.NOTIFICATIONS)
-                7 -> QuickMenuItem.BuiltIn(BuiltInAction.QUICK_SETTINGS)
-                8 -> QuickMenuItem.BuiltIn(BuiltInAction.LOCK_SCREEN)
+                13 -> QuickMenuItem.BuiltIn(BuiltInAction.NOTIFICATIONS)
+                14 -> QuickMenuItem.BuiltIn(BuiltInAction.QUICK_SETTINGS)
+                15 -> QuickMenuItem.BuiltIn(BuiltInAction.LOCK_SCREEN)
                 else -> null
             }
         }
 
-        /** 舊版清單由下往上放入：6,7,8,3,4,5,0,1,2。 */
+        /**
+         * 舊版 3×3（索引 = row * 3 + col）→ 4×4 右下角：舊 (row, col) 放到新 (row + 1, col + 1)。
+         * 新的第 1 排與第 1 欄為空。
+         */
+        fun migrate3x3To4x4(old: List<QuickMenuItem?>): List<QuickMenuItem?> {
+            val slots = arrayOfNulls<QuickMenuItem>(SLOT_COUNT)
+            for (i in 0 until LEGACY_SLOT_COUNT) {
+                val row = i / LEGACY_GRID
+                val col = i % LEGACY_GRID
+                slots[(row + 1) * GRID + (col + 1)] = old.getOrNull(i)
+            }
+            return slots.toList()
+        }
+
+        /** 最舊版清單由下往上放入 3×3：6,7,8,3,4,5,0,1,2，再移到 4×4 右下角。 */
         fun migrateLegacy(items: List<QuickMenuItem>): List<QuickMenuItem?> {
             val order = intArrayOf(6, 7, 8, 3, 4, 5, 0, 1, 2)
-            val slots = arrayOfNulls<QuickMenuItem>(SLOT_COUNT)
-            items.take(SLOT_COUNT).forEachIndexed { i, item -> slots[order[i]] = item }
-            return slots.toList()
+            val slots = arrayOfNulls<QuickMenuItem>(LEGACY_SLOT_COUNT)
+            items.take(LEGACY_SLOT_COUNT).forEachIndexed { i, item -> slots[order[i]] = item }
+            return migrate3x3To4x4(slots.toList())
         }
 
         /**
@@ -124,22 +155,25 @@ class QuickMenuRepository(context: Context) {
          * 只略過「連續的」左側空欄；中間空欄若左邊有內容仍保留。全部空白時維持 3 欄。
          */
         fun firstVisibleColumn(slots: List<QuickMenuItem?>): Int {
-            for (col in 0..1) {
-                if ((0..2).any { slots.getOrNull(it * 3 + col) != null }) return col
+            for (col in 0 until GRID - 1) {
+                if ((0 until GRID).any { slots.getOrNull(it * GRID + col) != null }) return col
             }
-            // 左、中欄皆空：右欄有東西 → 只顯示右欄；全部空白 → 維持 3 欄
-            val rightHas = (0..2).any { slots.getOrNull(it * 3 + 2) != null }
-            return if (rightHas) 2 else 0
+            val lastHas = (0 until GRID).any { slots.getOrNull(it * GRID + GRID - 1) != null }
+            return if (lastHas) GRID - 1 else GRID - LEGACY_GRID
         }
 
-        /** 依左側略過的欄數計算顯示欄數（1～3）。 */
-        fun visibleColumnCount(slots: List<QuickMenuItem?>): Int = 3 - firstVisibleColumn(slots)
+        /** 依左側略過的欄數計算顯示欄數（1～4）。 */
+        fun visibleColumnCount(slots: List<QuickMenuItem?>): Int = GRID - firstVisibleColumn(slots)
 
-        /** 依內容決定要顯示幾排：上排有東西 → 3 排；中排有東西 → 2 排；否則 1 排。回傳第一個要顯示的格子索引。 */
-        fun firstVisibleSlot(slots: List<QuickMenuItem?>): Int = when {
-            (0..2).any { slots.getOrNull(it) != null } -> 0
-            (3..5).any { slots.getOrNull(it) != null } -> 3
-            else -> 6
+        /** 第一個要顯示的排（上方連續空排省略）；全部空白時為最底排。 */
+        fun firstVisibleRow(slots: List<QuickMenuItem?>): Int {
+            for (row in 0 until GRID) {
+                if ((0 until GRID).any { slots.getOrNull(row * GRID + it) != null }) return row
+            }
+            return GRID - 1
         }
+
+        /** 依內容決定要顯示幾排。回傳第一個要顯示的格子索引。 */
+        fun firstVisibleSlot(slots: List<QuickMenuItem?>): Int = firstVisibleRow(slots) * GRID
     }
 }

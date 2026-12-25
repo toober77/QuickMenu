@@ -31,13 +31,14 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.github.toober77.quickmenu.data.BuiltInAction
+import com.github.toober77.quickmenu.data.GeneralIcon
 import com.github.toober77.quickmenu.data.InstalledApp
 import com.github.toober77.quickmenu.data.InstalledApps
 import com.github.toober77.quickmenu.data.QuickMenuItem
 import com.github.toober77.quickmenu.data.QuickMenuRepository
 import com.github.toober77.quickmenu.ui.MenuGridRenderer
 
-/** 設定頁：純深色，中央為 3×3 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
+/** 設定頁：純深色，中央為 4×4 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
 class MainActivity : Activity() {
 
     private lateinit var repository: QuickMenuRepository
@@ -146,7 +147,7 @@ class MainActivity : Activity() {
         strip.addView(pill(getString(R.string.settings), R.drawable.pill_filled) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         content.addView(strip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
-        // 3×3 編輯宮格
+        // 4×4 編輯宮格
         gridHolder = FrameLayout(this)
         content.addView(gridHolder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(28) })
 
@@ -266,7 +267,8 @@ class MainActivity : Activity() {
             cells[index] = cell
             cell.setOnDragListener { v, e -> onDrag(v, e, index) }
         }
-        val width = minOf(renderer.cardWidthPx(1.25f), resources.displayMetrics.widthPixels - dp(40))
+        // 4 欄：單格維持與原本相近的大小，窄螢幕時不超出可用寬度
+        val width = minOf(renderer.cardWidthPx(1.25f, QuickMenuRepository.GRID), resources.displayMetrics.widthPixels - dp(40))
         gridHolder.addView(card, FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
     }
 
@@ -316,7 +318,8 @@ class MainActivity : Activity() {
     }
 
     private fun showSystemActions(slot: Int) {
-        val actions = BuiltInAction.entries.filter { it.isSupported }
+        // 「點外圍時執行動作」不提供「取消」（點外圍本身就會收起選單）
+        val actions = BuiltInAction.entries.filter { it.isSupported && (slot != SLOT_OUTSIDE_ACTION || it.usableAsOutsideAction) }
         val lowSat = repository.lowSaturationIcons
         val adapter = object : BaseAdapter() {
             override fun getCount() = actions.size
@@ -438,20 +441,49 @@ class MainActivity : Activity() {
             setHintTextColor(getColor(R.color.text_secondary))
         }
         box.addView(input)
-        val switchRow = LinearLayout(this).apply {
+        val showSwitch = Switch(this)
+        box.addView(switchRow(getString(R.string.show_label), showSwitch, item.showLabel))
+
+        // 顯示圖示
+        val iconSwitch = Switch(this)
+        box.addView(switchRow(getString(R.string.show_icon), iconSwitch, item.showIcon))
+
+        // 圖示：目前的預覽 + 名稱，點擊開啟通用圖示選擇器
+        var chosenIconId: String? = item.customIconId
+        val iconPreview = ImageView(this)
+        val iconName = TextView(this).apply { textSize = 15f; setTextColor(getColor(R.color.text_secondary)) }
+        fun refreshIconRow() {
+            val general = GeneralIcon.fromId(chosenIconId)
+            iconPreview.setImageDrawable(
+                if (general != null) getDrawable(general.iconRes)
+                else renderer.iconFor(item.withAppearance(item.customLabel, item.showLabel, true, null), repository.lowSaturationIcons)
+            )
+            iconName.text = getString(general?.labelRes ?: R.string.icon_default)
+            iconPreview.alpha = if (iconSwitch.isChecked) 1f else 0.35f
+        }
+        val iconRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(12), 0, 0)
+            setPadding(0, dp(10), 0, dp(4))
+            isClickable = true
+            background = getDrawable(R.drawable.cell_ripple)
         }
-        switchRow.addView(TextView(this).apply {
-            text = getString(R.string.show_label)
+        iconRow.addView(TextView(this).apply {
+            text = getString(R.string.icon)
             textSize = 15f
             setTextColor(getColor(R.color.text_primary))
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val showSwitch = Switch(this).apply { isChecked = item.showLabel }
-        switchRow.addView(showSwitch)
-        switchRow.setOnClickListener { showSwitch.toggle() }
-        box.addView(switchRow)
+        iconRow.addView(iconName, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(10) })
+        iconRow.addView(iconPreview, LinearLayout.LayoutParams(dp(28), dp(28)))
+        iconRow.setOnClickListener {
+            showIconPicker(item, chosenIconId) { picked ->
+                chosenIconId = picked
+                refreshIconRow()
+            }
+        }
+        iconSwitch.setOnCheckedChangeListener { _, _ -> refreshIconRow() }
+        refreshIconRow()
+        box.addView(iconRow)
 
         darkDialog()
             .setTitle(item.defaultLabel(this))
@@ -459,12 +491,80 @@ class MainActivity : Activity() {
             .setPositiveButton(R.string.save) { _, _ ->
                 val typed = input.text.toString().trim()
                 val custom = if (typed == item.defaultLabel(this)) null else typed
-                repository.setSlot(slot, item.withLabel(custom, showSwitch.isChecked))
+                repository.setSlot(slot, item.withAppearance(custom, showSwitch.isChecked, iconSwitch.isChecked, chosenIconId))
                 renderGrid()
             }
             .setNeutralButton(R.string.remove) { _, _ -> repository.setSlot(slot, null); renderGrid() }
             .setNegativeButton(R.string.replace_item) { _, _ -> showPicker(slot) }
             .show()
+    }
+
+    private fun switchRow(label: String, sw: Switch, checked: Boolean): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+        }
+        row.addView(TextView(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        sw.isChecked = checked
+        row.addView(sw)
+        row.setOnClickListener { sw.toggle() }
+        return row
+    }
+
+    /**
+     * 通用圖示選擇器（深色）：格狀排列，第一項為「預設圖示」（恢復原本的 App／系統圖示），其後為所有通用圖示。
+     * @param onPicked 回傳選到的通用圖示 ID；選「預設圖示」時為 null
+     */
+    private fun showIconPicker(item: QuickMenuItem, current: String?, onPicked: (String?) -> Unit) {
+        val scroll = ScrollView(this)
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = 4
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+        }
+        scroll.addView(grid)
+        val dialog = darkDialog().setTitle(R.string.icon).setView(scroll).setNegativeButton(R.string.cancel, null).create()
+        val choices: List<GeneralIcon?> = listOf<GeneralIcon?>(null) + GeneralIcon.entries
+        val currentId = GeneralIcon.fromId(current)?.id
+        for (choice in choices) {
+            val selected = choice?.id == currentId
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(10), dp(4), dp(8))
+                background = getDrawable(if (selected) R.drawable.icon_choice_selected else R.drawable.cell_ripple)
+                isClickable = true
+            }
+            cell.addView(ImageView(this).apply {
+                setImageDrawable(
+                    if (choice != null) getDrawable(choice.iconRes)
+                    else renderer.iconFor(item.withAppearance(item.customLabel, item.showLabel, true, null), repository.lowSaturationIcons)
+                )
+            }, LinearLayout.LayoutParams(dp(32), dp(32)))
+            cell.addView(TextView(this).apply {
+                text = getString(choice?.labelRes ?: R.string.icon_default)
+                textSize = 11f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setTextColor(getColor(if (selected) R.color.text_primary else R.color.text_secondary))
+                setPadding(0, dp(4), 0, 0)
+            })
+            cell.contentDescription = getString(choice?.labelRes ?: R.string.icon_default)
+            cell.setOnClickListener {
+                onPicked(choice?.id)
+                dialog.dismiss()
+            }
+            grid.addView(cell, android.widget.GridLayout.LayoutParams().apply {
+                width = 0
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+                columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+            })
+        }
+        dialog.show()
     }
 
     private fun darkDialog() = AlertDialog.Builder(this, R.style.Theme_QuickMenu_Dialog)

@@ -14,7 +14,7 @@ import kotlin.math.min
  * 依「有設定的格子」聯集畫出的背景：外框跟著佔用格子走，可為 L 形、階梯形等非長方形。
  * 外框上每一個轉角（外凸與內凹）都以圓角連接，並加上細邊框。
  *
- * @param occupied 長度 9 的佔用旗標（索引 = 排 * 3 + 欄）
+ * @param occupied 長度 16 的佔用旗標（索引 = 排 * 4 + 欄，4×4）
  * @param firstRow 顯示範圍的第一排（之前的空排已省略）
  */
 class OccupiedShapeDrawable(
@@ -32,7 +32,7 @@ class OccupiedShapeDrawable(
     private val dividers: List<FloatArray> = emptyList(),
 ) : Drawable() {
 
-    private val occ = BooleanArray(9) { occupied.getOrNull(it) == true }
+    private val occ = BooleanArray(GRID * GRID) { occupied.getOrNull(it) == true }
     private val path = Path()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor; style = Paint.Style.FILL }
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -40,7 +40,7 @@ class OccupiedShapeDrawable(
     }
     private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = dividerColor; style = Paint.Style.STROKE; strokeWidth = dividerWidth }
 
-    private fun isOcc(r: Int, c: Int) = r in 0..2 && c in 0..2 && occ[r * 3 + c]
+    private fun isOcc(r: Int, c: Int) = r in 0 until GRID && c in 0 until GRID && occ[r * GRID + c]
 
     override fun onBoundsChange(bounds: android.graphics.Rect) {
         super.onBoundsChange(bounds)
@@ -51,8 +51,8 @@ class OccupiedShapeDrawable(
     private fun cellRect(r: Int, c: Int): RectF {
         val b = bounds
         val inset = strokeWidth / 2f
-        val cw = (b.width() - strokeWidth) / (3 - firstCol)
-        val ch = (b.height() - strokeWidth) / (3 - firstRow)
+        val cw = (b.width() - strokeWidth) / (GRID - firstCol)
+        val ch = (b.height() - strokeWidth) / (GRID - firstRow)
         val left = b.left + inset + (c - firstCol) * cw
         val top = b.top + inset + (r - firstRow) * ch
         return RectF(left, top, left + cw, top + ch)
@@ -66,9 +66,9 @@ class OccupiedShapeDrawable(
     private fun buildPath() {
         path.reset()
         if (bounds.isEmpty) return
-        // 以格點座標（欄 0..3、排 0..3）收集邊界邊，方向讓佔用格在右側（順時針）
+        // 以格點座標（欄 0..4、排 0..4）收集邊界邊，方向讓佔用格在右側（順時針）
         val edges = ArrayList<Edge>()
-        for (r in 0..2) for (c in 0..2) {
+        for (r in 0 until GRID) for (c in 0 until GRID) {
             if (!isOcc(r, c)) continue
             if (!isOcc(r - 1, c)) edges += Edge(c, r, c + 1, r)         // 上：向右
             if (!isOcc(r, c + 1)) edges += Edge(c + 1, r, c + 1, r + 1) // 右：向下
@@ -180,6 +180,11 @@ class OccupiedShapeDrawable(
         canvas.drawPath(path, fill)
         for (d in dividers) canvas.drawLine(d[0], d[1], d[2], d[3], dividerPaint)
         canvas.drawPath(path, stroke)
+    }
+
+    companion object {
+        /** 宮格的排數／欄數。 */
+        const val GRID = 4
     }
 
     override fun setAlpha(alpha: Int) { fill.alpha = alpha }

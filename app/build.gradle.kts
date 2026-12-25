@@ -53,8 +53,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件，之後依 UI 設計再決定。
+
+    // 單元測試（僅測試用，不會打包進 APK）
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
