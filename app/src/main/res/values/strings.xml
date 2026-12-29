@@ -70,4 +70,8 @@
     <string name="icon_pin">Location</string>
     <string name="icon_wallet">Wallet</string>
     <string name="icon_cart">Cart</string>
+
+    <string name="widget_label">Lock screen</string>
+    <string name="widget_description">Tap to turn off and lock the screen</string>
+    <string name="widget_enable_accessibility">Turn on the QuickMenu accessibility service to use the Lock screen widget</string>
 </resources>

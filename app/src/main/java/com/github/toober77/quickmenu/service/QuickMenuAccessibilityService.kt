@@ -11,6 +11,7 @@ import android.widget.Toast
 import com.github.toober77.quickmenu.R
 import com.github.toober77.quickmenu.data.QuickMenuRepository
 import com.github.toober77.quickmenu.overlay.FloatingMenuController
+import com.github.toober77.quickmenu.widget.LockWidgetProvider
 
 /**
  * 接收右下角（或懸浮）無障礙功能按鈕的點擊，顯示懸浮捷徑選單。
@@ -69,6 +70,7 @@ class QuickMenuAccessibilityService : AccessibilityService() {
         accessibilityButtonController.registerAccessibilityButtonCallback(buttonCallback, mainHandler)
         buttonAvailable = runCatching { accessibilityButtonController.isAccessibilityButtonAvailable }.getOrDefault(false)
         instance = this
+        LockWidgetProvider.refresh(this)
         Log.i(TAG, "connected, buttonAvailable=$buttonAvailable")
     }
 
@@ -91,7 +93,10 @@ class QuickMenuAccessibilityService : AccessibilityService() {
     private fun cleanup() {
         if (::menu.isInitialized) menu.hide()
         runCatching { accessibilityButtonController.unregisterAccessibilityButtonCallback(buttonCallback) }
-        if (instance === this) instance = null
+        if (instance === this) {
+            instance = null
+            LockWidgetProvider.refresh(this)
+        }
         buttonAvailable = false
     }
 

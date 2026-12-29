@@ -70,4 +70,8 @@
     <string name="icon_pin">地點</string>
     <string name="icon_wallet">錢包</string>
     <string name="icon_cart">購物</string>
+
+    <string name="widget_label">鎖屏</string>
+    <string name="widget_description">點一下即關閉螢幕並上鎖</string>
+    <string name="widget_enable_accessibility">請開啟 QuickMenu 的無障礙服務，才能使用鎖屏小工具</string>
 </resources>
