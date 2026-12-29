@@ -1,12 +1,12 @@
 package com.github.toober77.quickmenu
 
-import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
-import com.github.toober77.quickmenu.update.UpdateSectionController
+import com.github.toober77.appupdater.AboutUpdateView
+import com.github.toober77.appupdater.UpdateSource
+import com.github.toober77.appupdater.Updater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -19,52 +19,41 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** play 變體：設定頁不出現任何檢查更新 UI（也沒有空殼按鈕），manifest 不含更新權限與 FileProvider；「查看更新說明」兩個變體都有。 */
+/** play 變體：設定頁最下方同樣放 lib 的「關於與更新」，但沒有「GitHub 頁面」列；manifest 不含更新權限與 FileProvider。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "zh-rTW")
 class PlayUpdateStubTest {
 
+    /** 只收集畫面上看得到的文字（隱藏的列不算）。 */
     private fun texts(v: View, out: MutableList<String> = mutableListOf()): List<String> {
+        if (v.visibility != View.VISIBLE) return out
         if (v is TextView) out += v.text.toString()
         if (v is ViewGroup) for (i in 0 until v.childCount) texts(v.getChildAt(i), out)
         return out
     }
 
-    private fun findTag(v: View, tag: String): View? {
-        if (v.tag == tag) return v
-        if (v is ViewGroup) for (i in 0 until v.childCount) findTag(v.getChildAt(i), tag)?.let { return it }
+    private fun findAbout(v: View): AboutUpdateView? {
+        if (v is AboutUpdateView) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findAbout(v.getChildAt(i))?.let { return it }
         return null
     }
 
     @Test
-    fun stubAddsNoViews() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
-        val parent = LinearLayout(activity)
-        val c = UpdateSectionController(activity)
-        c.attach(parent)
-        c.onResume()
-        c.onDestroy()
-        assertEquals(0, parent.childCount)
+    fun updaterComesFromPlayModule() {
+        assertEquals(UpdateSource.PLAY, Updater.get(RuntimeEnvironment.getApplication()).source)
     }
 
     @Test
-    fun settingsScreenHasNoUpdateRow() {
+    fun settingsShowsAboutUpdateWithoutGithubRow() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        val texts = texts(activity.window.decorView)
-        assertFalse(texts.any { it.contains("Check for updates") || it.contains("檢查更新") })
-        assertFalse(texts.any { it.contains("Tap to check") || it.contains("點擊檢查") })
-        assertEquals(null, findTag(activity.window.decorView, "update_row"))
+        val decor = activity.window.decorView
+        assertNotNull(findAbout(decor))
+        val t = texts(decor)
+        assertTrue(t.contains("關於與更新"))
+        assertTrue(t.contains("檢查更新"))
+        assertFalse(t.contains("GitHub 頁面"))
+        assertFalse(t.contains("查看更新說明"))
         assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
-    }
-
-    @Test
-    fun releaseNotesRowWorksInPlayFlavor() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        assertTrue(texts(activity.window.decorView).contains("查看更新說明"))
-        findTag(activity.window.decorView, "release_notes_row")!!.performClick()
-        val d = ShadowDialog.getLatestDialog() as? AlertDialog
-        assertNotNull(d)
-        assertTrue(texts(d!!.window!!.decorView).any { it.contains("新增「查看更新說明」") })
     }
 
     @Test

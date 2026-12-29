@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="update_check">Check for updates</string>
-    <string name="update_current_version">Current version %1$s</string>
-    <string name="update_tap_to_check">Tap to check</string>
-    <string name="update_available">New version %1$s</string>
-</resources>

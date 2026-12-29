@@ -37,8 +37,7 @@ import com.github.toober77.quickmenu.data.InstalledApps
 import com.github.toober77.quickmenu.data.QuickMenuItem
 import com.github.toober77.quickmenu.data.QuickMenuRepository
 import com.github.toober77.quickmenu.ui.MenuGridRenderer
-import com.github.toober77.appupdater.ReleaseNotes
-import com.github.toober77.quickmenu.update.UpdateSectionController
+import com.github.toober77.appupdater.AboutUpdateView
 
 /** 設定頁：純深色，中央為 4×4 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
 class MainActivity : Activity() {
@@ -53,13 +52,12 @@ class MainActivity : Activity() {
     private lateinit var outsideActionRow: LinearLayout
     private lateinit var outsideActionIcon: ImageView
     private lateinit var outsideActionText: TextView
-    private lateinit var updateSection: UpdateSectionController
+    private lateinit var aboutUpdate: AboutUpdateView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repository = QuickMenuRepository(this)
         renderer = MenuGridRenderer(this)
-        updateSection = UpdateSectionController(this)
         setContentView(buildContent())
     }
 
@@ -68,13 +66,8 @@ class MainActivity : Activity() {
         refreshStatus()
         renderGrid()
         refreshOutsideAction()
-        // 更新區塊由各發行變體決定：github 在設定頁檢查更新，play 為空實作
-        updateSection.onResume()
-    }
-
-    override fun onDestroy() {
-        updateSection.onDestroy()
-        super.onDestroy()
+        // 從更新視窗回來後依快取更新小紅點與版本副標題（不連網）
+        if (::aboutUpdate.isInitialized) aboutUpdate.refresh()
     }
 
     private fun refreshOutsideAction() {
@@ -220,13 +213,12 @@ class MainActivity : Activity() {
         outsideActionRow.addView(outsideActionText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(outsideActionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
 
-        // 設定頁底部區塊：github 變體加上「檢查更新」，play 變體不加任何東西
-        updateSection.attach(content)
-
-        // 「查看更新說明」：兩個變體都有，只有使用者點擊時才顯示（捷徑型 app，不呼叫 showIfLaunchedFromLauncher）
+        // 設定頁最下方：「關於與更新」（共用 lib AppUpdater 的 AboutUpdateView，github / play 共用）。
+        // 本版更新內容登記給更新視窗顯示。捷徑型 app：不在主畫面放更新圖示，也不呼叫 showIfLaunchedFromLauncher。
+        aboutUpdate = AboutUpdateView(this).apply { setReleaseNotesRes(R.string.release_notes) }
         content.addView(
-            releaseNotesRow(),
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) },
+            aboutUpdate,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) },
         )
 
         return ScrollView(this).apply {
@@ -238,22 +230,6 @@ class MainActivity : Activity() {
                 insets
             }
         }
-    }
-
-    private fun releaseNotesRow(): View = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        background = getDrawable(R.drawable.surface_card_bg)
-        setPadding(dp(16), dp(4), dp(16), dp(4))
-        isClickable = true
-        isFocusable = true
-        tag = "release_notes_row"
-        addView(TextView(this@MainActivity).apply {
-            text = getString(R.string.view_release_notes)
-            textSize = 15f
-            setTextColor(getColor(R.color.text_primary))
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        setOnClickListener { ReleaseNotes.show(this@MainActivity, R.string.release_notes) }
     }
 
     private fun circle() = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL }

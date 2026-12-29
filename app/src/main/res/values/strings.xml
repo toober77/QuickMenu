@@ -75,7 +75,6 @@
     <string name="widget_description">Tap to turn off and lock the screen</string>
     <string name="widget_enable_accessibility">Turn on the QuickMenu accessibility service to use the Lock screen widget</string>
 
-    <string name="view_release_notes">View release notes</string>
-    <string name="release_notes">• Added “View release notes” so you can read this version’s changes from the settings page at any time
-• Update checks now use the shared component, with more reliable download progress and install guidance</string>
+    <string name="release_notes">• The bottom of the settings page is now “About &amp; updates”, where you can check for updates; the update dialog shows this version’s changes directly
+• Removed the separate “View release notes” row from the settings page</string>
 </resources>

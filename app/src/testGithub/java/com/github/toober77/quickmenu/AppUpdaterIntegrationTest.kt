@@ -5,10 +5,9 @@ import android.content.pm.PackageManager
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import com.github.toober77.appupdater.ReleaseNotes
+import com.github.toober77.appupdater.AboutUpdateView
 import com.github.toober77.appupdater.UpdateSource
 import com.github.toober77.appupdater.Updater
-import com.github.toober77.quickmenu.update.UpdateSectionController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -21,7 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** github 變體：檢查更新改由共用 lib AppUpdater 提供，設定頁保留「檢查更新」列與小紅點，並新增「查看更新說明」。 */
+/** github 變體：設定頁最下方為 AppUpdater 的「關於與更新」（AboutUpdateView），沒有 app 自己的更新列或「查看更新說明」。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "zh-rTW")
 class AppUpdaterIntegrationTest {
@@ -32,10 +31,23 @@ class AppUpdaterIntegrationTest {
         return out
     }
 
-    private fun findTag(v: View, tag: String): View? {
-        if (v.tag == tag) return v
-        if (v is ViewGroup) for (i in 0 until v.childCount) findTag(v.getChildAt(i), tag)?.let { return it }
+    private fun findAbout(v: View): AboutUpdateView? {
+        if (v is AboutUpdateView) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findAbout(v.getChildAt(i))?.let { return it }
         return null
+    }
+
+    private fun findText(v: View, text: String): View? {
+        if (v is TextView && v.text.toString() == text) return v
+        if (v is ViewGroup) for (i in 0 until v.childCount) findText(v.getChildAt(i), text)?.let { return it }
+        return null
+    }
+
+    /** 從文字往上找可點擊的列。 */
+    private fun clickableAncestor(v: View): View {
+        var cur: View? = v
+        while (cur != null && !cur.isClickable) cur = cur.parent as? View
+        return cur!!
     }
 
     @Test
@@ -60,45 +72,41 @@ class AppUpdaterIntegrationTest {
         assertTrue(providers.any { it == app.packageName + ".appupdater.fileprovider" })
         assertFalse(providers.any { it == app.packageName + ".fileprovider" })
         assertTrue(info.receivers?.any { it.name.endsWith(".widget.LockWidgetProvider") } == true)
-        assertEquals(7L, info.longVersionCode)
-        assertEquals("0.1.6", info.versionName)
+        assertEquals(8L, info.longVersionCode)
+        assertEquals("0.1.7", info.versionName)
     }
 
     @Test
-    fun settingsShowsUpdateRowAndReleaseNotesRow() {
+    fun settingsEndsWithAboutUpdateSection() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val decor = activity.window.decorView
+        val about = findAbout(decor)
+        assertNotNull(about)
+        // 「關於與更新」是設定頁內容的最後一個區塊
+        val parent = about!!.parent as ViewGroup
+        assertEquals(parent.childCount - 1, parent.indexOfChild(about))
         val t = texts(decor)
+        assertTrue(t.contains("關於與更新"))
         assertTrue(t.contains("檢查更新"))
-        assertTrue(t.contains("查看更新說明"))
-        val dot = findTag(decor, UpdateSectionController.TAG_DOT)
-        assertNotNull(dot)
-        // 沒有快取的新版時，小紅點不顯示
-        assertEquals(View.GONE, dot!!.visibility)
+        assertTrue(t.contains("GitHub 頁面"))
+        assertFalse(t.contains("查看更新說明"))
+        assertFalse(t.contains("點擊檢查"))
         // 開啟設定頁不會自動跳出任何視窗
         assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
     }
 
     @Test
-    fun tappingUpdateRowOpensUpdaterDialogOnlyOnClick() {
+    fun tappingCheckUpdateOpensDialogShowingCurrentNotes() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        val row = findTag(activity.window.decorView, UpdateSectionController.TAG_ROW)!!
-        row.performClick()
+        clickableAncestor(findText(activity.window.decorView, "檢查更新")!!).performClick()
         val d = ShadowDialog.getLatestDialog() as? AlertDialog
         assertNotNull(d)
         assertTrue(d!!.isShowing)
-        assertTrue(texts(d.window!!.decorView).any { it.contains("應用程式更新") })
-    }
-
-    @Test
-    fun tappingReleaseNotesRowShowsBundledNotes() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        findTag(activity.window.decorView, "release_notes_row")!!.performClick()
-        val d = ShadowDialog.getLatestDialog() as? AlertDialog
-        assertNotNull(d)
-        val t = texts(d!!.window!!.decorView)
-        assertTrue(t.any { it.contains("新增「查看更新說明」") })
-        assertTrue(t.any { it.contains("檢查更新改用共用元件") })
+        val t = texts(d.window!!.decorView)
+        assertTrue(t.any { it.contains("應用程式更新") })
+        // 本版更新內容已由 AboutUpdateView 登記，更新視窗直接顯示
+        assertTrue(t.toString(), t.any { it.contains("本版更新內容") })
+        assertTrue(t.toString(), t.any { it.contains("關於與更新") && it.contains("設定頁最下方") })
     }
 
     @Test
@@ -107,9 +115,6 @@ class AppUpdaterIntegrationTest {
         val activity = Robolectric.buildActivity(MainActivity::class.java, intent).setup().get()
         assertTrue(ShadowDialog.getShownDialogs().none { it.isShowing })
         assertNotNull(activity)
-        // 確認 lib 的手動顯示 API 可用
-        ReleaseNotes.show(activity, R.string.release_notes)
-        assertTrue(ShadowDialog.getLatestDialog()?.isShowing == true)
     }
 
     @Test
@@ -123,5 +128,7 @@ class AppUpdaterIntegrationTest {
                 assertFalse(f.path, s.contains("appupdater") || s.contains("Updater"))
             }
         }
+        val main = java.io.File("src/main/java/com/github/toober77/quickmenu/MainActivity.kt").readText()
+        assertFalse(main.contains("showIfLaunchedFromLauncher("))
     }
 }

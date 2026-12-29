@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="update_check">檢查更新</string>
-    <string name="update_current_version">目前版本 %1$s</string>
-    <string name="update_tap_to_check">點擊檢查</string>
-    <string name="update_available">有新版本 %1$s</string>
-</resources>

@@ -24,8 +24,7 @@
 - 長按格子拖曳到其他格，可移動或互換位置
 - 低彩度圖示開關（預設開啟）
 - 預覽頁可調整框體大小（65%–130%，預設 100%），右下角即時預覽
-- 設定頁底部的「檢查更新」（僅 GitHub 版，由共用元件 AppUpdater 提供）：開啟設定頁時每天最多靜默檢查一次 GitHub Releases，有新版只在該列以小紅點安靜提示；點擊才顯示更新視窗，可查看新版說明並下載安裝新版 APK（顯示下載進度，尚未允許「安裝不明應用程式」時先引導開啟）。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單或點鎖屏小工具時也不會檢查更新
-- 設定頁的「查看更新說明」（GitHub 版與 Google Play 版都有）：隨時查看目前版本的更新內容
+- 設定頁最下方的「關於與更新」（由共用元件 AppUpdater 提供，GitHub 版與 Google Play 版都有）：「檢查更新」列顯示目前版本，有新版時以小紅點與新版號安靜提示；點擊才開啟更新視窗，視窗內直接顯示本版更新內容，有新版時可查看新版說明並下載安裝（顯示下載進度，尚未允許「安裝不明應用程式」時先引導開啟）。GitHub 版另有「GitHub 頁面」列。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單或點鎖屏小工具時也不會檢查更新
 
 ## 設定步驟（第一次使用必做）
 
@@ -65,10 +64,10 @@
 
 | 變體 | 用途 | 檢查更新 | 權限 |
 | --- | --- | --- | --- |
-| `github` | GitHub Releases 側載 APK | 有：設定頁底部「檢查更新」、下載 APK、透過 AppUpdater 的 FileProvider 喚起系統安裝 | `INTERNET`、`REQUEST_INSTALL_PACKAGES`（由 AppUpdater 的 `updater-github` 帶入） |
-| `play` | Google Play 上架用 AAB | 無：設定頁不出現檢查更新列，不含 APK 下載與安裝程式 | 無（不需要任何權限） |
+| `github` | GitHub Releases 側載 APK | 有：設定頁最下方「關於與更新」（檢查更新、GitHub 頁面）、下載 APK、透過 AppUpdater 的 FileProvider 喚起系統安裝 | `INTERNET`、`REQUEST_INSTALL_PACKAGES`（由 AppUpdater 的 `updater-github` 帶入） |
+| `play` | Google Play 上架用 AAB | 設定頁最下方「關於與更新」（檢查更新，走 Google Play 應用程式內更新；沒有「GitHub 頁面」列），不含 APK 下載與安裝程式 | 無（不需要任何權限） |
 
-檢查更新使用共用 lib [AppUpdater](https://github.com/toober77/AppUpdater)，以 git submodule 放在 `AppUpdater/`（目前 v1.0.2）：`github` 變體接 `updater-github`，`play` 變體接 `updater-play`，但 play 版的設定頁不提供檢查更新入口。`app/src/github/` 只放「檢查更新」列（小紅點與手動入口）與 GitHub repo 設定；`app/src/play/` 只有同名的空實作 `UpdateSectionController`。「查看更新說明」兩個變體共用。
+檢查更新使用共用 lib [AppUpdater](https://github.com/toober77/AppUpdater)，以 git submodule 放在 `AppUpdater/`（目前 v1.1.0）：`github` 變體接 `updater-github`，`play` 變體接 `updater-play`。`distribution` flavor、release 簽章、`releaseGithub`／`releasePlay` 與 play manifest 權限檢查由 lib 的共用建置外掛 `com.github.toober77.appupdater.android-app`（`AppUpdater/build-logic`）提供。`app/src/github/` 只放 GitHub repo 設定（manifest meta-data `GITHUB_REPO`）；設定頁的「關於與更新」兩個變體共用 `MainActivity` 裡的 `AboutUpdateView`。
 
 下載原始碼請加上 submodule：
 
@@ -92,13 +91,33 @@ JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew releasePlay
 JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew test
 ```
 
-簽章設定從 repo 外的 properties 檔讀取（預設 `/home/box/keystores/quickmenu.properties`，可用環境變數 `QUICKMENU_SIGNING_PROPERTIES` 或 `KEYSTORE_PROPERTIES` 指定，或用 `QUICKMENU_STORE_FILE` / `QUICKMENU_STORE_PASSWORD` / `QUICKMENU_KEY_ALIAS` / `QUICKMENU_KEY_PASSWORD`）。找不到設定檔時 release 會輸出未簽章的 APK。簽章金鑰不會放進 repo。
+release 簽章由共用建置外掛讀取以下環境變數（`signingEnvPrefix = "QUICKMENU"`）：
+
+| 環境變數 | 內容 |
+| --- | --- |
+| `QUICKMENU_STORE_FILE` | release keystore 路徑 |
+| `QUICKMENU_STORE_PASSWORD` | keystore 密碼 |
+| `QUICKMENU_KEY_ALIAS` | 金鑰別名 |
+| `QUICKMENU_KEY_PASSWORD` | 金鑰密碼 |
+
+例如從 repo 外的 properties 檔（`storeFile`／`storePassword`／`keyAlias`／`keyPassword`）讀出後 export，再執行建置：
+
+```
+PROPS=/home/box/keystores/quickmenu.properties
+export QUICKMENU_STORE_FILE="$(sed -n 's/^storeFile=//p' "$PROPS")"
+export QUICKMENU_STORE_PASSWORD="$(sed -n 's/^storePassword=//p' "$PROPS")"
+export QUICKMENU_KEY_ALIAS="$(sed -n 's/^keyAlias=//p' "$PROPS")"
+export QUICKMENU_KEY_PASSWORD="$(sed -n 's/^keyPassword=//p' "$PROPS")"
+JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew releaseGithub
+```
+
+也可以改用外掛的預設環境變數 `APPUPDATER_STORE_FILE`／`APPUPDATER_STORE_PASSWORD`／`APPUPDATER_KEY_ALIAS`／`APPUPDATER_KEY_PASSWORD`。四個值沒有全部提供或 keystore 不存在時，release 會輸出未簽章的 APK，建置不會失敗。簽章金鑰與密碼不會放進 repo。
 
 ## 專案結構
 
 ```
 app/src/main/java/com/github/toober77/quickmenu/
-├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇、檢查更新、查看更新說明
+├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇、最下方「關於與更新」（AppUpdater）
 ├── QuickMenuApp.kt                     Application：確保 AppUpdater 的更新實作已註冊（不檢查更新、不連網）
 ├── PreviewActivity.kt                  預覽頁：框體大小滑桿 + 右下角即時預覽
 ├── data/QuickMenuItem.kt               項目模型（含自訂名稱、顯示名稱）+ BuiltInAction
@@ -110,18 +129,17 @@ app/src/main/java/com/github/toober77/quickmenu/
 ├── widget/LockWidgetProvider.kt        鎖屏桌面小工具與無障礙服務未開啟時的引導
 └── ui/MenuGridRenderer.kt              共用宮格繪製（懸浮選單、編輯頁、預覽頁）
 
-app/src/github/                         github 變體：設定頁「檢查更新」列（呼叫 AppUpdater）
-├── AndroidManifest.xml                 AppUpdater 的 GITHUB_REPO = toober77/QuickMenu
-├── java/.../update/UpdateSectionController.kt  「檢查更新」列、小紅點、靜默檢查與開啟更新視窗
-└── res/                                「檢查更新」列的字串
-
-app/src/play/                           play 變體：UpdateSectionController 空實作（不加任何檢查更新 UI）
-AppUpdater/                             共用更新 lib（git submodule）
+app/src/github/AndroidManifest.xml      github 變體：AppUpdater 的 GITHUB_REPO = toober77/QuickMenu
+AppUpdater/                             共用更新 lib 與共用建置外掛（git submodule）
 app/src/testGithub/                     github 變體的 AppUpdater 接法測試
-app/src/testPlay/                       play 變體：確認空實作不建立更新 UI、manifest 無更新權限
+app/src/testPlay/                       play 變體：確認「關於與更新」沒有「GitHub 頁面」列、manifest 無更新權限
 ```
 
 ## 更新紀錄
+
+### v0.1.7（尚未發佈）
+- 設定頁最下方改為共用元件 AppUpdater 的「關於與更新」，可在這裡檢查更新；更新視窗會直接顯示本版更新內容
+- 移除設定頁原本的「查看更新說明」與自訂的檢查更新列
 
 ### v0.1.6
 - 新增「查看更新說明」：設定頁可隨時查看這一版的更新內容（GitHub 版與 Google Play 版都有）
