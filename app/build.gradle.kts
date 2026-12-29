@@ -22,8 +22,8 @@ android {
         applicationId = "com.github.toober77.quickmenu"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
 
     signingConfigs {
@@ -73,10 +73,24 @@ android {
 
 dependencies {
     // 僅使用 Android 平台 API（SharedPreferences + org.json），不加第三方 UI 套件。
-    // androidx.core 只為了 FileProvider（github 變體：設定頁下載更新 APK 後喚起系統安裝），play 變體不需要。
-    "githubImplementation"("androidx.core:core:1.15.0")
+    // 檢查更新改用共用 lib AppUpdater（git submodule）：github 版查 GitHub Releases 並下載安裝 APK，
+    // play 版接 updater-play，但設定頁不提供任何檢查更新入口。updater-core 由這兩個模組自動帶入。
+    "githubImplementation"(project(":updater-github"))
+    "playImplementation"(project(":updater-play"))
 
     // 單元測試（僅測試用，不會打包進 APK）
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+// 便利指令：GitHub 版 APK 與 Play 版 AAB
+tasks.register("releaseGithub") {
+    group = "build"
+    description = "建置 GitHub 版 APK"
+    dependsOn("assembleGithubRelease")
+}
+tasks.register("releasePlay") {
+    group = "build"
+    description = "建置 Play 版 AAB"
+    dependsOn("bundlePlayRelease")
 }

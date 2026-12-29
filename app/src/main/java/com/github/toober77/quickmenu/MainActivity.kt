@@ -37,6 +37,7 @@ import com.github.toober77.quickmenu.data.InstalledApps
 import com.github.toober77.quickmenu.data.QuickMenuItem
 import com.github.toober77.quickmenu.data.QuickMenuRepository
 import com.github.toober77.quickmenu.ui.MenuGridRenderer
+import com.github.toober77.appupdater.ReleaseNotes
 import com.github.toober77.quickmenu.update.UpdateSectionController
 
 /** 設定頁：純深色，中央為 4×4 編輯宮格（點空格新增、點格子編輯、長按拖曳移動 / 互換）。 */
@@ -222,6 +223,12 @@ class MainActivity : Activity() {
         // 設定頁底部區塊：github 變體加上「檢查更新」，play 變體不加任何東西
         updateSection.attach(content)
 
+        // 「查看更新說明」：兩個變體都有，只有使用者點擊時才顯示（捷徑型 app，不呼叫 showIfLaunchedFromLauncher）
+        content.addView(
+            releaseNotesRow(),
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) },
+        )
+
         return ScrollView(this).apply {
             addView(content)
             isFillViewport = true
@@ -231,6 +238,22 @@ class MainActivity : Activity() {
                 insets
             }
         }
+    }
+
+    private fun releaseNotesRow(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = getDrawable(R.drawable.surface_card_bg)
+        setPadding(dp(16), dp(4), dp(16), dp(4))
+        isClickable = true
+        isFocusable = true
+        tag = "release_notes_row"
+        addView(TextView(this@MainActivity).apply {
+            text = getString(R.string.view_release_notes)
+            textSize = 15f
+            setTextColor(getColor(R.color.text_primary))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        setOnClickListener { ReleaseNotes.show(this@MainActivity, R.string.release_notes) }
     }
 
     private fun circle() = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
