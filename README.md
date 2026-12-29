@@ -8,8 +8,8 @@
 
 ## 下載
 
-- [QuickMenu-v0.1.6.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.6/QuickMenu-v0.1.6.apk)
-- 舊版：[QuickMenu-v0.1.5.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.5/QuickMenu-v0.1.5.apk)、[QuickMenu-v0.1.4.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.4/QuickMenu-v0.1.4.apk)、[QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)、[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.7.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.7/QuickMenu-v0.1.7.apk)
+- 舊版：[QuickMenu-v0.1.6.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.6/QuickMenu-v0.1.6.apk)、[QuickMenu-v0.1.5.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.5/QuickMenu-v0.1.5.apk)、[QuickMenu-v0.1.4.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.4/QuickMenu-v0.1.4.apk)、[QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)、[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -137,7 +137,7 @@ app/src/testPlay/                       play 變體：確認「關於與更新�
 
 ## 更新紀錄
 
-### v0.1.7（尚未發佈）
+### v0.1.7
 - 設定頁最下方改為共用元件 AppUpdater 的「關於與更新」，可在這裡檢查更新；更新視窗會直接顯示本版更新內容
 - 移除設定頁原本的「查看更新說明」與自訂的檢查更新列
 
