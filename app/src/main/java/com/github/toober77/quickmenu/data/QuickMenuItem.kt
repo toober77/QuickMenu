@@ -28,7 +28,7 @@ enum class BuiltInAction(
     POWER_DIALOG("power_dialog", AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, R.string.action_power_dialog, R.drawable.ic_action_power),
     /** 取消：只收起懸浮選單，不觸發「點外圍時執行動作」。 */
     CANCEL("cancel", -1, R.string.action_cancel, R.drawable.ic_action_cancel),
-    /** 媒體靜音：切換媒體音量的靜音狀態。 */
+    /** 媒體靜音：把媒體音量調到 0，再按一次不會恢復原音量。 */
     MEDIA_MUTE("media_mute", -1, R.string.action_media_mute, R.drawable.ic_action_media_mute);
 
     val isSupported: Boolean get() = Build.VERSION.SDK_INT >= minSdk

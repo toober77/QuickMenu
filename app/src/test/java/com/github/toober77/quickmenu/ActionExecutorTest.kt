@@ -38,13 +38,13 @@ class ActionExecutorTest {
 
     @Test
     @Config(shadows = [RecordingAudioManager::class])
-    fun mediaMuteTogglesMusicStreamMuteWithUi() {
+    fun mediaMuteSetsMusicStreamVolumeToZeroWithUi() {
         RecordingAudioManager.calls.clear()
         val s = service()
         assertTrue(ActionExecutor(s).execute(QuickMenuItem.BuiltIn(BuiltInAction.MEDIA_MUTE)))
-        // 切換 STREAM_MUSIC 靜音，並要求顯示系統音量條
+        // 把 STREAM_MUSIC 音量調到 0，並要求顯示系統音量條
         assertEquals(
-            listOf(Triple(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)),
+            listOf(Triple(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)),
             RecordingAudioManager.calls,
         )
     }
@@ -123,8 +123,8 @@ class ActionExecutorTest {
     @Implements(AudioManager::class)
     class RecordingAudioManager {
         @Implementation
-        fun adjustStreamVolume(streamType: Int, direction: Int, flags: Int) {
-            calls += Triple(streamType, direction, flags)
+        fun setStreamVolume(streamType: Int, index: Int, flags: Int) {
+            calls += Triple(streamType, index, flags)
         }
 
         companion object {
@@ -135,7 +135,7 @@ class ActionExecutorTest {
     @Implements(AudioManager::class)
     class ThrowingAudioManager {
         @Implementation
-        fun adjustStreamVolume(streamType: Int, direction: Int, flags: Int) {
+        fun setStreamVolume(streamType: Int, index: Int, flags: Int) {
             throw SecurityException("not allowed")
         }
     }

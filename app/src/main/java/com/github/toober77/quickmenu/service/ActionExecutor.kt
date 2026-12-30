@@ -17,7 +17,7 @@ class ActionExecutor(private val service: AccessibilityService) {
             is QuickMenuItem.BuiltIn -> when (item.action) {
                 // 取消：選單在點選時已收起，這裡不做事（若被當成外圍動作呼叫也只是安全地不做事）
                 BuiltInAction.CANCEL -> true
-                BuiltInAction.MEDIA_MUTE -> toggleMediaMute()
+                BuiltInAction.MEDIA_MUTE -> muteMedia()
                 else -> item.action.isSupported && service.performGlobalAction(item.action.globalAction)
             }
             is QuickMenuItem.App -> {
@@ -32,11 +32,11 @@ class ActionExecutor(private val service: AccessibilityService) {
         false
     }
 
-    /** 切換媒體音量靜音，並顯示系統音量條讓使用者看到狀態。不需要任何權限。 */
-    private fun toggleMediaMute(): Boolean = try {
+    /** 把媒體音量調到 0（不記錄原音量，再按一次也不會恢復），並顯示系統音量條。不需要任何權限。 */
+    private fun muteMedia(): Boolean = try {
         val audio = service.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         if (audio == null) false else {
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)
             true
         }
     } catch (e: Exception) {
