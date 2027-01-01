@@ -4,12 +4,12 @@
 
 - 支援 Android 9（API 28）以上
 - 使用系統的無障礙功能按鈕，不需要「顯示在其他應用程式上層」權限
-- 不讀取螢幕內容；GitHub 版的網路只用於設定頁的「檢查更新」，Google Play 版完全不連網
+- 不讀取螢幕內容；GitHub 版的網路只用於設定頁的「應用程式更新」，Google Play 版完全不連網
 
 ## 下載
 
-- [QuickMenu-v0.1.7.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.7/QuickMenu-v0.1.7.apk)
-- 舊版：[QuickMenu-v0.1.6.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.6/QuickMenu-v0.1.6.apk)、[QuickMenu-v0.1.5.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.5/QuickMenu-v0.1.5.apk)、[QuickMenu-v0.1.4.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.4/QuickMenu-v0.1.4.apk)、[QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)、[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
+- [QuickMenu-v0.1.8.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.8/QuickMenu-v0.1.8.apk)
+- 舊版：[QuickMenu-v0.1.7.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.7/QuickMenu-v0.1.7.apk)、[QuickMenu-v0.1.6.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.6/QuickMenu-v0.1.6.apk)、[QuickMenu-v0.1.5.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.5/QuickMenu-v0.1.5.apk)、[QuickMenu-v0.1.4.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.4/QuickMenu-v0.1.4.apk)、[QuickMenu-v0.1.3.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.3/QuickMenu-v0.1.3.apk)、[QuickMenu-v0.1.2.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.2/QuickMenu-v0.1.2.apk)、[QuickMenu-v0.1.1.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.1/QuickMenu-v0.1.1.apk)、[QuickMenu-v0.1.0.apk](https://github.com/toober77/QuickMenu/releases/download/v0.1.0/QuickMenu-v0.1.0.apk)
 
 安裝時若出現提示，請允許「安裝不明應用程式」。
 
@@ -24,7 +24,7 @@
 - 長按格子拖曳到其他格，可移動或互換位置
 - 低彩度圖示開關（預設開啟）
 - 預覽頁可調整框體大小（65%–130%，預設 100%），右下角即時預覽
-- 設定頁最下方的「關於與更新」（由共用元件 AppUpdater 提供，GitHub 版與 Google Play 版都有）：「檢查更新」列顯示目前版本，有新版時以小紅點與新版號安靜提示；點擊才開啟更新視窗，視窗內直接顯示本版更新內容，有新版時可查看新版說明並下載安裝（顯示下載進度，尚未允許「安裝不明應用程式」時先引導開啟）。GitHub 版另有「GitHub 頁面」列。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單或點鎖屏小工具時也不會檢查更新
+- 設定頁最下方的「應用程式更新」（由共用元件 AppUpdater 提供，GitHub 版與 Google Play 版都有）：顯示目前版本，有新版時以小紅點與新版號安靜提示；點擊才開啟更新視窗，視窗內直接顯示本版更新內容，左下角可開啟 GitHub 頁面（GitHub 版）或 Google Play（Google Play 版），有新版時可查看新版說明並下載安裝（顯示下載進度，尚未允許「安裝不明應用程式」時先引導開啟）。不會自動跳更新視窗，按無障礙按鈕叫出捷徑選單或點鎖屏小工具時也不會檢查更新
 
 ## 設定步驟（第一次使用必做）
 
@@ -64,10 +64,10 @@
 
 | 變體 | 用途 | 檢查更新 | 權限 |
 | --- | --- | --- | --- |
-| `github` | GitHub Releases 側載 APK | 有：設定頁最下方「關於與更新」（檢查更新、GitHub 頁面）、下載 APK、透過 AppUpdater 的 FileProvider 喚起系統安裝 | `INTERNET`、`REQUEST_INSTALL_PACKAGES`（由 AppUpdater 的 `updater-github` 帶入） |
-| `play` | Google Play 上架用 AAB | 設定頁最下方「關於與更新」（檢查更新，走 Google Play 應用程式內更新；沒有「GitHub 頁面」列），不含 APK 下載與安裝程式 | 無（不需要任何權限） |
+| `github` | GitHub Releases 側載 APK | 有：設定頁最下方「應用程式更新」、下載 APK、透過 AppUpdater 的 FileProvider 喚起系統安裝 | `INTERNET`、`REQUEST_INSTALL_PACKAGES`（由 AppUpdater 的 `updater-github` 帶入） |
+| `play` | Google Play 上架用 AAB | 設定頁最下方「應用程式更新」（走 Google Play 應用程式內更新），不含 APK 下載與安裝程式 | 無（不需要任何權限） |
 
-檢查更新使用共用 lib [AppUpdater](https://github.com/toober77/AppUpdater)，以 git submodule 放在 `AppUpdater/`（目前 v1.1.0）：`github` 變體接 `updater-github`，`play` 變體接 `updater-play`。`distribution` flavor、release 簽章、`releaseGithub`／`releasePlay` 與 play manifest 權限檢查由 lib 的共用建置外掛 `com.github.toober77.appupdater.android-app`（`AppUpdater/build-logic`）提供。`app/src/github/` 只放 GitHub repo 設定（manifest meta-data `GITHUB_REPO`）；設定頁的「關於與更新」兩個變體共用 `MainActivity` 裡的 `AboutUpdateView`。
+檢查更新使用共用 lib [AppUpdater](https://github.com/toober77/AppUpdater)，以 git submodule 放在 `AppUpdater/`（目前 v1.1.1）：`github` 變體接 `updater-github`，`play` 變體接 `updater-play`。`distribution` flavor、release 簽章、`releaseGithub`／`releasePlay` 與 play manifest 權限檢查由 lib 的共用建置外掛 `com.github.toober77.appupdater.android-app`（`AppUpdater/build-logic`）提供。`app/src/github/` 只放 GitHub repo 設定（manifest meta-data `GITHUB_REPO`）；設定頁的「應用程式更新」兩個變體共用 `MainActivity` 裡的 `AboutUpdateView`。
 
 下載原始碼請加上 submodule：
 
@@ -117,7 +117,7 @@ JAVA_HOME=/home/box/jdk/jdk-17.0.20.1+1 ./gradlew releaseGithub
 
 ```
 app/src/main/java/com/github/toober77/quickmenu/
-├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇、最下方「關於與更新」（AppUpdater）
+├── MainActivity.kt                     設定頁：4×4 編輯宮格、拖曳、低彩度開關、圖示選擇、最下方「應用程式更新」（AppUpdater）
 ├── QuickMenuApp.kt                     Application：確保 AppUpdater 的更新實作已註冊（不檢查更新、不連網）
 ├── PreviewActivity.kt                  預覽頁：框體大小滑桿 + 右下角即時預覽
 ├── data/QuickMenuItem.kt               項目模型（含自訂名稱、顯示名稱）+ BuiltInAction
@@ -132,10 +132,14 @@ app/src/main/java/com/github/toober77/quickmenu/
 app/src/github/AndroidManifest.xml      github 變體：AppUpdater 的 GITHUB_REPO = toober77/QuickMenu
 AppUpdater/                             共用更新 lib 與共用建置外掛（git submodule）
 app/src/testGithub/                     github 變體的 AppUpdater 接法測試
-app/src/testPlay/                       play 變體：確認「關於與更新」沒有「GitHub 頁面」列、manifest 無更新權限
+app/src/testPlay/                     play 變體：確認只有「應用程式更新」一列、沒有「GitHub 頁面」列、manifest 無更新權限
 ```
 
 ## 更新紀錄
+
+### v0.1.8
+- 媒體靜音改為直接把媒體音量調到 0，再按一次不會恢復原音量
+- 設定頁的更新入口簡化為「應用程式更新」一列，更新說明與 GitHub 頁面都在更新視窗裡
 
 ### v0.1.7
 - 設定頁最下方改為共用元件 AppUpdater 的「關於與更新」，可在這裡檢查更新；更新視窗會直接顯示本版更新內容

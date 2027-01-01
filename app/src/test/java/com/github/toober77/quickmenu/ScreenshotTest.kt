@@ -140,6 +140,21 @@ class ScreenshotTest {
         val main = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         save(renderActivity(main), "settings-4x4.png")
 
+        // 5.1 設定頁最下方的「應用程式更新」
+        val bottom = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        renderActivity(bottom)
+        fun findScroll(v: View): android.widget.ScrollView? {
+            if (v is android.widget.ScrollView) return v
+            if (v is ViewGroup) for (i in 0 until v.childCount) findScroll(v.getChildAt(i))?.let { return it }
+            return null
+        }
+        val scroll = findScroll(bottom.window.decorView)
+        if (scroll != null && scroll.childCount > 0) {
+            scroll.scrollTo(0, maxOf(0, scroll.getChildAt(0).height - scroll.height + scroll.paddingTop + scroll.paddingBottom))
+            save(renderActivity(bottom), "settings-update.png")
+        }
+        bottom.finish()
+
         // 6. 編輯對話框（顯示圖示開關 + 圖示選擇列）
         clickCell(main, 5)
         var dialog = ShadowDialog.getLatestDialog() as AlertDialog

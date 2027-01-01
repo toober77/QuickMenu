@@ -75,6 +75,6 @@
     <string name="widget_description">Tap to turn off and lock the screen</string>
     <string name="widget_enable_accessibility">Turn on the QuickMenu accessibility service to use the Lock screen widget</string>
 
-    <string name="release_notes">• The bottom of the settings page is now “About &amp; updates”, where you can check for updates; the update dialog shows this version’s changes directly
-• Removed the separate “View release notes” row from the settings page</string>
+    <string name="release_notes">• Media mute now sets the media volume directly to 0; tapping it again does not restore the previous volume
+• The settings page now has a single app update row; release notes and the GitHub page are available in the update dialog</string>
 </resources>

@@ -75,6 +75,6 @@
     <string name="widget_description">點一下即關閉螢幕並上鎖</string>
     <string name="widget_enable_accessibility">請開啟 QuickMenu 的無障礙服務，才能使用鎖屏小工具</string>
 
-    <string name="release_notes">• 設定頁最下方改為「關於與更新」，可在這裡檢查更新，更新視窗會直接顯示本版更新內容
-• 移除設定頁原本的「查看更新說明」</string>
+    <string name="release_notes">• 媒體靜音改為直接把媒體音量調到 0，再按一次不會恢復原音量
+• 設定頁的更新入口簡化為「應用程式更新」一列，更新說明與 GitHub 頁面都在更新視窗裡</string>
 </resources>

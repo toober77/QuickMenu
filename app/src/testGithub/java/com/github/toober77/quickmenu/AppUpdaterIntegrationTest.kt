@@ -20,7 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** github 變體：設定頁最下方為 AppUpdater 的「關於與更新」（AboutUpdateView），沒有 app 自己的更新列或「查看更新說明」。 */
+/** github 變體：設定頁最下方為 AppUpdater 的「應用程式更新」（AboutUpdateView），沒有 app 自己的更新列或「查看更新說明」。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "zh-rTW")
 class AppUpdaterIntegrationTest {
@@ -72,8 +72,8 @@ class AppUpdaterIntegrationTest {
         assertTrue(providers.any { it == app.packageName + ".appupdater.fileprovider" })
         assertFalse(providers.any { it == app.packageName + ".fileprovider" })
         assertTrue(info.receivers?.any { it.name.endsWith(".widget.LockWidgetProvider") } == true)
-        assertEquals(8L, info.longVersionCode)
-        assertEquals("0.1.7", info.versionName)
+        assertEquals(9L, info.longVersionCode)
+        assertEquals("0.1.8", info.versionName)
     }
 
     @Test
@@ -82,13 +82,15 @@ class AppUpdaterIntegrationTest {
         val decor = activity.window.decorView
         val about = findAbout(decor)
         assertNotNull(about)
-        // 「關於與更新」是設定頁內容的最後一個區塊
+        // 「應用程式更新」是設定頁內容的最後一個區塊
         val parent = about!!.parent as ViewGroup
         assertEquals(parent.childCount - 1, parent.indexOfChild(about))
         val t = texts(decor)
-        assertTrue(t.contains("關於與更新"))
-        assertTrue(t.contains("檢查更新"))
-        assertTrue(t.contains("GitHub 頁面"))
+        assertEquals(listOf("應用程式更新", "目前 v0.1.8"), texts(about))
+        assertEquals(1, t.count { it == "應用程式更新" })
+        assertFalse(t.contains("關於與更新"))
+        assertFalse(t.contains("GitHub 頁面"))
+        assertFalse(t.contains("GitHub"))
         assertFalse(t.contains("查看更新說明"))
         assertFalse(t.contains("點擊檢查"))
         // 開啟設定頁不會自動跳出任何視窗
@@ -98,7 +100,7 @@ class AppUpdaterIntegrationTest {
     @Test
     fun tappingCheckUpdateOpensDialogShowingCurrentNotes() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        clickableAncestor(findText(activity.window.decorView, "檢查更新")!!).performClick()
+        clickableAncestor(findText(activity.window.decorView, "應用程式更新")!!).performClick()
         val d = ShadowDialog.getLatestDialog() as? AlertDialog
         assertNotNull(d)
         assertTrue(d!!.isShowing)
@@ -106,7 +108,9 @@ class AppUpdaterIntegrationTest {
         assertTrue(t.any { it.contains("應用程式更新") })
         // 本版更新內容已由 AboutUpdateView 登記，更新視窗直接顯示
         assertTrue(t.toString(), t.any { it.contains("本版更新內容") })
-        assertTrue(t.toString(), t.any { it.contains("關於與更新") && it.contains("設定頁最下方") })
+        assertTrue(t.toString(), t.any { it.contains("媒體靜音改為直接把媒體音量調到 0") })
+        assertTrue(t.toString(), t.any { it.contains("設定頁的更新入口簡化為") })
+        assertTrue(t.toString(), t.contains("GitHub"))
     }
 
     @Test

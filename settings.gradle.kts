@@ -1,5 +1,5 @@
 pluginManagement {
-    // 共用建置外掛 AppUpdater build-logic（git submodule，tag v1.1.0）
+    // 共用建置外掛 AppUpdater build-logic（git submodule，tag v1.1.1）
     includeBuild("AppUpdater/build-logic")
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
@@ -10,7 +10,7 @@ dependencyResolutionManagement {
 rootProject.name = "QuickMenu"
 include(":app")
 
-// 共用更新元件 AppUpdater（git submodule，固定在 tag v1.1.0）
+// 共用更新元件 AppUpdater（git submodule，固定在 tag v1.1.1）
 include(":updater-core", ":updater-github", ":updater-play")
 project(":updater-core").projectDir = file("AppUpdater/updater-core")
 project(":updater-github").projectDir = file("AppUpdater/updater-github")

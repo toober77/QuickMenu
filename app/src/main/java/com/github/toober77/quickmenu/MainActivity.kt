@@ -213,7 +213,7 @@ class MainActivity : Activity() {
         outsideActionRow.addView(outsideActionText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         content.addView(outsideActionRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(8) })
 
-        // 設定頁最下方：「關於與更新」（共用 lib AppUpdater 的 AboutUpdateView，github / play 共用）。
+        // 設定頁最下方：「應用程式更新」（共用 lib AppUpdater 的 AboutUpdateView，github / play 共用）。
         // 本版更新內容登記給更新視窗顯示。捷徑型 app：不在主畫面放更新圖示，也不呼叫 showIfLaunchedFromLauncher。
         aboutUpdate = AboutUpdateView(this).apply { setReleaseNotesRes(R.string.release_notes) }
         content.addView(
